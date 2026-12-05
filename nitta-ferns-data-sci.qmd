@@ -1,0 +1,1397 @@
+---
+pagetitle: "シダ植物の進化的生態学研究：データサイエンスの観点から"
+lang: ja
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    width: 1600
+    height: 900
+    margin: 0
+    center: false
+    auto-stretch: false
+    slide-number: true
+    hash: true
+    transition: none
+    link-external-newwindow: true
+# Canvas is 1600 x 900 px, the same aspect ratio as the original PowerPoint.
+# Positions given to .absolute elements are in that coordinate system
+# (1 pt in PowerPoint = 1.667 px here).
+---
+
+## {.bleed background-image="images/s01-1.jpg" background-size="cover"}
+
+::: {.absolute .lecture-title left=28 top=20 width=960}
+シダ植物の進化的<br>生態学研究：データ<br>サイエンスの観点から
+:::
+
+::: {.absolute .lecture-author left=45 top=360 width=800}
+**ニッタ ジョエル**
+
+[千葉大学 大学院 国際学術研究院]{.md}
+
+[https://www.joelnitta.com](https://www.joelnitta.com){.md}
+:::
+
+## 自己紹介
+
+::: {style="max-width:800px"}
+**ニッタ（新田）ジョエル**
+
+::: {.sm}
+- 2001-2006年　カリフォルニア大学バークレー校（学部）
+- 2008-2010年　東京大学修士
+- 2011-2016年　ハーバード大学博士
+- 〜2018年　国立科学博物館（PD）
+- 〜2019年　スミソニアン国立自然史博物館（PD）
+- 〜2023年　東京大学大学院新領域創成科学研究科（特任助教）
+- 現在：千葉大学国際学術研究院（准教授）
+:::
+:::
+
+![](images/s02-1.jpg){.absolute left=936 top=113 width=598}
+
+::: notes
+Hypolepis tenuifolia
+:::
+
+## アウトライン
+
+::: {style="max-width:900px"}
+- シダ植物とデータサイエンス入門
+- 日本のシダ植物の生物多様性解析
+- （休憩）
+- 常に最新状態を保つ全シダ植物系統樹の構築
+- コミュニティ型シダ植物の分類体系
+- （休憩）
+- クイズ
+- 来週の準備
+:::
+
+![](images/s03-1.jpg){.absolute left=1020 top=185 width=530}
+
+## 成績評価
+
+- クイズ（５０％）
+  - 第一回の授業中（15分）
+  - 手書きのメモを使って良い
+  - 他の資料は使用禁止
+- 課題（５０％）
+  - 第2回の後
+  - 第2回で詳しく説明します
+
+## なぜシダ？ {.title-narrow}
+
+::: {style="max-width:620px"}
+- 先生のおすすめ
+- 学部の特別な野外実習
+- フランス領ポリネシアのモーレア島にて野外調査して、**自ら決めたテーマ**で論文を書く
+- シダ植物をじっくり観察して、その面白さに目覚める
+:::
+
+![](images/s05-1.jpg){.absolute left=847 top=48 width=601}
+
+## {.bleed}
+
+![](images/s06-bg.jpg){.absolute left=0 top=0 width=1600}
+
+## Q1: シダ植物とは？ {.quiz}
+
+::: {style="max-width:680px"}
+A.  胞子で増える植物
+B.  維管束を持つ植物
+C.  １倍体と２倍体が独立に生息できる植物
+D.  AとB
+E.  AとBとC
+:::
+
+![](images/s07-1.png){.absolute left=800 top=56 width=725}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## シダ植物とは？
+
+![](images/s08-fig.jpg){.absolute left=180 top=190 width=1150}
+
+::: {.absolute left=110 top=195 width=800}
+- **胞子**で増える**維管束**植物
+:::
+
+::: {.absolute .cite left=82 top=785 width=900}
+::: {style="font-size:16px"}
+右写真：著作権法第32条に基づく引用<br>
+右上：<https://en.wikipedia.org/wiki/Vascular_tissue#/media/File:Celery_cross_section.jpg><br>
+右下：<http://plantsystematics.org/users/robbin/8_12_04/upload51/Polystichum_pet.jpg>
+:::
+:::
+
+::: notes
+維管束は、根から吸い上げた水分や養分が通る道管（どうかん）と葉でつくられた栄養分が全身に運ばれるための師管（しかん）がたくさん集まって束になっているところです
+:::
+
+## シダ植物とは？
+
+- 単系統**ではない**
+- **シダ類＋小葉類**
+
+![](images/s09-fig.png){.absolute left=430 top=235 width=1040}
+
+::: {.absolute .cite left=41 top=848 width=1480}
+Sigel, E.M. et al. (2018) Frontiers in Plant Science <https://doi.org/10.3389/fpls.2018.01450>. CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Modified: Japanese annotation added.
+:::
+
+::: notes
+「シダ植物」（"Pteridophytes"）は進化的にまとまったグループ（「クレード」）ではない
+
+- シダ類（Ferns）
+- 小葉類（Lycophytes）
+:::
+
+## シダ植物とは？
+
+- 単系統**ではない**
+- **シダ類＋小葉類**
+
+![](images/s10-fig.png){.absolute left=430 top=235 width=1040}
+
+::: {.absolute .cite left=41 top=848 width=1480}
+Sigel, E.M. et al. (2018) Frontiers in Plant Science <https://doi.org/10.3389/fpls.2018.01450>. CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Modified: Japanese annotation and rectangles added.
+:::
+
+::: notes
+「シダ植物」（"Pteridophytes"）は進化的にまとまったグループ（「クレード」）ではない
+
+- シダ類（Ferns）
+- 小葉類（Lycophytes）
+:::
+
+## 小葉類の葉（microphyll）
+
+![](images/s11-fig.jpg){.absolute left=50 top=198 width=1500}
+
+::: {.absolute .cite left=61 top=838 width=1500}
+写真：著作権法第32条に基づく引用（注釈除く）　（左） <https://www.fernsoftheworld.com/2022/04/22/selaginella_rosea/>　（中央・右） <https://www.fernsoftheworld.com/2022/12/21/selaginella-anceps/>
+:::
+
+## シダ類の葉（macrophyll）
+
+![](images/s12-fig.jpg){.absolute left=160 top=165 width=1060}
+
+::: notes
+Serpocaulon ptilorhizon
+:::
+
+## シダ類は種子植物と同様に「古い」
+
+![](images/s13-fig.png){.absolute left=15 top=180 width=1550}
+
+::: {.absolute .cite left=51 top=826 width=1400}
+図：著作権法第32条, 第47条に基づく翻訳引用<br>
+Benton, M.J., Wilf, P. and Sauquet, H. (2022) New Phytologist, 233(5) <https://doi.org/10.1111/nph.17822>.
+:::
+
+## シダ植物とは？
+
+- **配偶体**と**胞子体**が**独立**に生息できる植物
+
+## シダ植物のライフサイクル
+
+![](images/s15-1.jpg){.absolute left=443 top=197 width=684}
+
+::: {.absolute .b left=167 top=364 width=300}
+::: {style="font-size:53px; text-align:center; line-height:1.25"}
+胞子体<br>[（２倍体）]{style="color:#A0C44F"}
+:::
+:::
+
+::: {.absolute .b left=1179 top=359 width=300}
+::: {style="font-size:53px; text-align:center; line-height:1.25"}
+配偶体<br>[（１倍体）]{style="color:#B6996D"}
+:::
+:::
+
+::: {.absolute left=1063 top=703}
+::: {style="font-size:30px"}
+縮尺不定
+:::
+:::
+
+::: {.absolute .cite left=44 top=822 width=1100}
+Sigel, E.M. et al. (2018) Frontiers in Plant Science <https://doi.org/10.3389/fpls.2018.01450>. CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Modified: Japanese annotation added.
+:::
+
+## シダ植物のライフサイクル
+
+![](images/s15-1.jpg){.absolute left=443 top=197 width=684}
+
+::: {.absolute .b left=167 top=364 width=300}
+::: {style="font-size:53px; text-align:center; line-height:1.25"}
+胞子体<br>[（２倍体）]{style="color:#A0C44F"}
+:::
+:::
+
+::: {.absolute .b left=1179 top=359 width=300}
+::: {style="font-size:53px; text-align:center; line-height:1.25"}
+配偶体<br>[（１倍体）]{style="color:#B6996D"}
+:::
+:::
+
+::: {.absolute left=75 top=600 width=400}
+::: {style="font-size:46px; text-align:center; line-height:1.25"}
+「シダ」として<br>認識されている
+:::
+:::
+
+::: {.absolute left=1190 top=195 width=340}
+::: {style="font-size:46px; line-height:1.25"}
+普段あまり気付かれない
+:::
+:::
+
+::: {.absolute left=1063 top=703}
+::: {style="font-size:30px"}
+縮尺不定
+:::
+:::
+
+::: {.absolute .cite left=44 top=822 width=1100}
+Sigel, E.M. et al. (2018) Frontiers in Plant Science <https://doi.org/10.3389/fpls.2018.01450>. CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Modified: Japanese annotation added.
+:::
+
+## {.bleed background-image="images/s17-1.jpg" background-size="cover"}
+
+## 配偶体の形 {.title-right}
+
+![](images/s18-3.jpg){.absolute left=18 top=17 width=778}
+![](images/s18-2.jpg){.absolute left=22 top=295 width=775}
+![](images/s18-1.jpg){.absolute left=22 top=584 width=775}
+
+::: {.absolute .b left=840 top=121}
+::: {style="font-size:47px"}
+ハート型
+:::
+:::
+
+::: {.absolute .b left=840 top=400}
+::: {style="font-size:47px"}
+糸型
+:::
+:::
+
+::: {.absolute .b left=840 top=711}
+::: {style="font-size:47px"}
+リボン型
+:::
+:::
+
+::: {.absolute left=1053 top=332 width=520}
+::: {style="font-size:40px; line-height:1.3"}
+A – B、C – D、E – F<br>はそれぞれ同じような形をしているが、種が違う
+:::
+:::
+
+::: {.absolute .cite left=830 top=812 width=760}
+図：著作権法第32条に基づく引用<br>
+Nitta, J.H. and Chambers, S.M. (2022) *Applications in Plant Sciences*, 10, p. e11465. <https://doi.org/10.1002/aps3.11465>.
+:::
+
+## シダ植物 × データサイエンス {.section-slide}
+
+## Q2: データサイエンスとは？ {.quiz}
+
+![](images/s07-1.png){.absolute left=800 top=56 width=725}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## データサイエンスとは？
+
+- データから洞察（Insight）を得ること
+  - その洞察に基づいて行動をとること
+
+![](images/s21-1.png){.absolute left=175 top=395 width=1250}
+
+::: {.absolute .cite left=35 top=835}
+<https://digital4africa.com/whats-big-deal-data/>
+:::
+
+## データサイエンスの特徴 {.title-narrow}
+
+::: {style="max-width:740px" .md}
+- 大量のデータを扱う（「**ビッグデータ**」）
+- **統計学**を使う
+- **プログラミング**言語を使う（自動化）
+- **AI**を使う
+
+<br>
+
+- 産業においてのイメージが強いが、**学術研究**にも大きな影響を与えている
+:::
+
+![](images/s22-1.jpg){.absolute left=915 top=16 width=629}
+![](images/s22-2.jpg){.absolute left=915 top=450 width=629}
+
+## 再現性とは？ {.quiz}
+
+![](images/s07-1.png){.absolute left=800 top=56 width=725}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## 再現性とは？
+
+- 他の人（将来の自分を含めて）があなたの解析を**再度行って、同じ結果**を得ること
+
+![](images/s24-1.png){.absolute left=110 top=315 width=1380}
+
+::: {.absolute .cite left=35 top=820}
+<https://jhudatascience.org/Reproducibility_in_Cancer_Informatics/defining-reproducibility.html>
+:::
+
+## 再現性がなければ、「サイエンス」ではない！
+
+::: {style="max-width:600px"}
+- データ解析にとって重要だけでなく、そもそも<br>**科学の基本**
+:::
+
+![](images/s25-1.jpg){.absolute left=765 top=224 width=685}
+
+::: {.absolute .cite left=78 top=780 width=600}
+<https://www.drugdesigntech.com/how-maximize-the-reproducibility-of-your-research/>
+:::
+
+## 再現可能にするには・・
+
+- **プログラミング**言語による解析
+- **データ**の公開
+- **コード**の公開
+
+::: {style="margin-top:40px; max-width:700px" .md}
+- 私が使っている主なツール
+  - **R**（プログラミング言語）
+  - **Git**（コードのバージョン管理）
+  - **Docker**（解析環境の管理）
+:::
+
+![](images/s26-1.png){.absolute left=800 top=533 width=185}
+![](images/s26-2.png){.absolute left=1016 top=567 width=288}
+![](images/s26-3.png){.absolute left=1320 top=514 width=248}
+
+## １行で解析を再現する解析の例<br>[カラクサシダの配偶体調査]{.md} {.title-narrow}
+
+::: {style="max-width:1120px" .md}
+- **コード**：<https://github.com/joelnitta/pleurosoriopsis>
+- **論文**：[Ebihara, A., J. H. Nitta, Y. Matsumoto, Y. Fukazawa, M. Kurihara, H. Yokote, K. Sakuma, O. Azakami, Y. Hirayama, and R. Imaichi (2019). "Growth dynamics of independent gametophytes of *Pleurosoriopsis makinoi* (Polypodiaceae)". In: *Bulletin of the National Museum of Nature and Science, Series B (Botany)* 45.2, pp. 77-86.]{.sm}
+- **再現するコマンド**：
+:::
+
+``` {.bash style="max-width:1120px"}
+docker run --rm -v ${PWD}:/wd -w /wd \
+  joelnitta/pleurosoriopsis:targets bash /tmp/make.sh
+```
+
+![](images/s27-1.jpg){.absolute left=1244 top=0 width=342}
+
+::: {.absolute .cite left=1244 top=352 width=340}
+::: {style="font-size:16px"}
+<https://www.pref.kyoto.jp/kankyo/rdb/bio/db/fern0075.html>
+:::
+:::
+
+![](images/s26-3.png){.absolute left=1331 top=600 width=248}
+![](images/s27-3.png){.absolute left=1230 top=798 width=360}
+
+## データサイエンスの観点から<br>見たシダ植物研究の話
+
+1. 日本のシダ植物の生物多様性解析
+2. 常に最新状態を保つ全シダ植物系統樹の構築
+3. コミュニティ型シダ植物の分類体系
+
+![](images/s28-1.png){.absolute left=301 top=475 width=398}
+![](images/s28-2.png){.absolute left=944 top=502 width=291}
+![](images/s28-3.jpg){.absolute left=856 top=710 width=177}
+
+::: {.absolute left=766 top=598}
+::: {style="font-size:60px"}
+×
+:::
+:::
+
+## 日本のシダ植物の生物多様性解析 {.section-slide}
+
+::: {.section-ref}
+Nitta, J. H., B. D. Mishler, W. Iwasaki, and A. Ebihara (2022). "Spatial phylogenetics of Japanese ferns: Patterns, processes, and implications for conservation". *American Journal of Botany* 109.5, pp. 727-745. DOI: [10.1002/ajb2.1848](https://doi.org/10.1002/ajb2.1848)
+:::
+
+## 日本のシダ類：生物多様性のモデルシステムとして {.title-narrow}
+
+::: {style="max-width:960px"}
+- 全世界でももっとも研究が進んでいるシダ植物フロラの一つ
+- DNAと種の分布は網羅的にサンプリング済
+- 約675種 ・98属・34科<br>[（小葉類を含まない）]{.md}
+:::
+
+![](images/s30-1.jpg){.absolute left=1142 top=32 width=377}
+
+::: {.absolute .photo-label left=1147 top=276}
+ミカワコケシノブ
+:::
+
+::: {.absolute .photo-label left=1147 top=570}
+アマミシダ
+:::
+
+::: {.absolute .photo-label left=1147 top=864}
+サクラジマハナヤスリ
+:::
+
+::: {.absolute .cite left=60 top=845}
+Photos: A. Ebihara
+:::
+
+::: notes
+ここで、本研究は日本のシダ植物をモデルシステムに生物多様性を総合的に解析することにしました。日本のシダ植物は全世界でももっとも研究が進んでいるシダ植物フロラの一つです。DNA、種の分布、そして種の機能的特徴も全部網羅的にサンプリングされています。
+:::
+
+## 本研究の目的
+
+::: {.lg}
+**日本産シダ類** において、**生物多様性**がどのように分布しているのか？
+:::
+
+::: notes
+では、本研究の目的です。
+
+日本産シダ類 において、以下のことを把握する：
+
+- 生物多様性がどのように分布しているのか？
+- 生物多様性がどのような構造を持っているのか？
+- 生物多様性がどれくらい守れているのか？
+
+です。
+
+まずはデータがどこから来たのか説明してから、結果を見せながら方法も説明します。
+:::
+
+## データ：種の分布
+
+::: {style="max-width:480px"}
+- 日本の**植物標本庫**に収納されている標本
+:::
+
+![](images/s32-2.jpg){.absolute left=110 top=385 width=441}
+![](images/s32-1.jpg){.absolute left=615 top=222 width=908}
+
+::: {.absolute .cite left=60 top=838 width=540}
+::: {style="font-size:16px"}
+<https://carnegiemnh.org/expanding-the-value-of-herbarium-specimens-with-citizen-science-app-inaturalist/>
+:::
+:::
+
+::: {.absolute .cite left=615 top=830}
+::: {style="font-size:16px"}
+<https://www.womanium.org/Industry/Herbarium2017>
+:::
+:::
+
+::: notes
+本研究に使っている分布データは日本の標本に保管されている標本から来ています。全部で６７４種を含む３０万点あります。この標本のリストを約２０キロ　x ２０キロの有無マットリックスに変換して、解析に使いました。
+:::
+
+## {.bleed}
+
+::: {.absolute left=66 top=34}
+{{< video https://www.youtube.com/embed/ogn_VVwu8zc width="1467" height="832" >}}
+:::
+
+## データ：種の分布
+
+- 日本の植物標本庫に収納されている標本
+- 300,169 点 (674 種)
+- 上のリストを約20 km x 20 km有無マトリックスに変換する
+
+![](images/s34-fig.png){.absolute left=0 top=470 width=1600}
+
+::: notes
+本研究に使っている分布データは日本の標本に保管されている標本から来ています。全部で６７４種を含む３０万点あります。この標本のリストを約２０キロ　x ２０キロの有無マットリックスに変換して、解析に使いました。
+:::
+
+## 種数は山型
+
+![](images/s35-1.png){.absolute left=252 top=164 width=686}
+![](images/s35-2.png){.absolute left=865 top=162 width=362}
+
+## でも、生物多様性は**種数だけではない**
+
+![](images/s36-1.jpg){.absolute left=77 top=275 width=1413}
+
+::: {.absolute left=1277 top=381}
+::: {style="font-size:46px"}
+「種」がここ
+:::
+:::
+
+::: {.absolute left=287 top=638}
+::: {style="font-size:60px"}
+「生命の樹」
+:::
+:::
+
+::: {.absolute left=1006 top=603 width=470}
+::: {style="font-size:46px; line-height:1.25"}
+**進化的な歴史**も考慮しないといけない
+:::
+:::
+
+## **系統樹**とは、種の**関係**を表す図
+
+![](images/s37-fig.png){.absolute left=170 top=215 width=1260}
+
+## Q4 どの種が最も進化しているのでしょうか？ {.quiz .quiz-wide}
+
+::: {.absolute left=44 top=175 width=430}
+::: {}
+A.  種A
+B.  種B
+C.  種E
+D.  種のAとBが両方とも他の種より進化している
+E.  どの種も最も進化していない
+:::
+:::
+
+![](images/s38-1.png){.absolute left=463 top=175 width=418}
+![](images/s07-1.png){.absolute left=957 top=193 width=599}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## {}
+
+![](images/s39-fig.png){.absolute left=220 top=85 width=1260}
+
+## 系統樹を読む、大事なのは、**繋がり方**
+
+![](images/s40-1.png){.absolute left=233 top=297 width=763}
+
+::: {.absolute left=1000 top=275 width=590}
+::: {style="font-size:46px; line-height:1.3"}
+最も右にある種は他よりも「進化している」あるいは「進んでいる」わけ**ではない**
+:::
+:::
+
+::: {.absolute .cite left=24 top=795 width=800}
+<https://evolution.berkeley.edu/the-tree-room/evolutionary-trees-a-primer/tips-for-tree-reading/>
+:::
+
+## DNAを調べると、もう一つの生物多様性の測り方ができる：**系統的多様性**
+
+::: {.absolute left=182 top=330 width=440}
+::: {style="font-size:40px; line-height:1.35"}
+上下は両方とも**３種**
+
+<br>
+
+でも、**系統的多様性**（共通に持っている枝の長さ、phylogenetic diversity）**が違う**
+:::
+:::
+
+![](images/s41-1.jpg){.absolute left=800 top=248 width=636}
+
+::: {.absolute .cite left=36 top=835}
+<https://www.eurekalert.org/news-releases/552687>
+:::
+
+## 系統的多様性(PD) の測り方
+
+![](images/s42-fig.png){.absolute left=30 top=195 width=1570}
+
+## PDは種数と相関している（予想通りに） {.title-xnarrow}
+
+![](images/s43-fig.png){.absolute left=765 top=30 width=800}
+
+::: {.absolute left=58 top=450 width=620}
+::: {style="font-size:46px; line-height:1.3"}
+**予想よりもPDが高い・低い**地点はどうやって見つけることができる？
+:::
+:::
+
+::: {.absolute left=429 top=610}
+::: {style="font-size:110px"}
+🤔
+:::
+:::
+
+## 観測値とランダムな値との比較
+
+- "Independent Swap" (Gotelli, 2000)によって999個のランダムな群集を作成し、観察値と比較する
+- *p*-valueによって意義を評価する
+
+![](images/s44-fig.png){.absolute left=0 top=360 width=1600}
+
+## 系統樹の枝は九州で短く、南北で長い
+
+![](images/s45-1.png){.absolute left=110 top=135 width=1050}
+
+::: {.absolute left=1109 top=238}
+::: {style="font-size:46px"}
+種の数と**逆**結果！
+:::
+:::
+
+![](images/s45-2.jpg){.absolute left=1109 top=320 width=443}
+
+## 保全的な観点を加える：**分布の狭い系統**はどこにあるのだろうか？
+
+![](images/s46-fig.png){.absolute left=100 top=260 width=1500}
+
+::: {.absolute left=115 top=290 width=480}
+::: {style="font-size:46px; line-height:1.3"}
+**固有種**：ある地域にしか分布しない種
+:::
+:::
+
+::: {.absolute left=713 top=664 width=880}
+::: {style="font-size:40px"}
+固有種の例：**コアラ**は**オーストラリア**の固有種
+:::
+:::
+
+::: {.absolute left=76 top=808 width=724}
+::: {style="font-size:53px"}
+**系統樹**に基づいた方法を導入
+:::
+:::
+
+## **系統的固有性**で分布の狭い系統を見つける
+
+![](images/s47-1.png){.absolute left=110 top=222 width=620}
+![](images/s47-2.jpg){.absolute left=110 top=347 width=396}
+![](images/s47-tree.png){.absolute left=895 top=386 width=166}
+![](images/s47-4.png){.absolute left=1189 top=365 width=275}
+
+::: {.absolute left=882 top=280}
+::: {style="font-size:46px"}
+系統的固有性＝
+:::
+:::
+
+::: {.absolute left=1090 top=432}
+::: {style="font-size:46px"}
+×
+:::
+:::
+
+::: {.absolute left=893 top=579}
+::: {style="font-size:46px"}
+系統樹
+:::
+:::
+
+::: {.absolute left=1244 top=669}
+::: {style="font-size:46px"}
+分布
+:::
+:::
+
+::: {.absolute .cite left=110 top=783 width=800}
+Mishler, B., Knerr, N., González-Orozco, C. et al. *Nat Commun* 5, 4473 (2014). <https://doi.org/10.1038/ncomms5473>
+:::
+
+## 系統的多様性を計るソフトウエアはあるが、プログラミング（自動化）できない・・
+
+![](images/s48-2.png){.absolute left=110 top=296 width=470}
+
+::: {.absolute .cite left=110 top=493}
+<http://shawnlaffan.github.io/biodiverse/>
+:::
+
+![](images/s48-1.png){.absolute left=641 top=296 width=758}
+
+## 系統的固有性を計るRパッケージを開発 {.title-narrow}
+
+[https://github.com/ropensci/canaper](https://github.com/ropensci/canaper){.md}
+
+![](images/s49-2.png){.absolute left=1285 top=28 width=250}
+![](images/s49-fig.png){.absolute left=80 top=285 width=1420}
+
+::: {.absolute .cite left=800 top=785 width=780}
+Nitta JH, Laffan SW, Mishler BD, Iwasaki W (2023) canaper: Categorical analysis of neo‐ and paleo‐endemism in R. *Ecography* e06638. <https://doi.org/10.1111/ecog.06638>
+:::
+
+## 琉球と小笠原は系統的固有性の<br>**ホットスポット**
+
+![](images/s50-fig.png){.absolute left=105 top=135 width=950}
+
+::: {.absolute left=1074 top=210 width=500}
+::: {style="font-size:53px; line-height:1.3"}
+- 他の場所に存在しない系統が密集している
+- つまり、保全価値が非常に**高い**
+:::
+:::
+
+## Rパッケージはシダ以外にも応用されるようになった {.title-narrow}
+
+![](images/s51-4.png){.absolute left=1384 top=12 width=163}
+![](images/s51-1.png){.absolute left=28 top=244 width=551}
+![](images/s51-2.jpg){.absolute left=598 top=233 width=493}
+![](images/s51-3.jpg){.absolute left=1131 top=222 width=422}
+
+::: {.absolute .b left=49 top=550}
+::: {style="font-size:40px"}
+カエル
+:::
+:::
+
+::: {.absolute .b left=598 top=550}
+::: {style="font-size:40px"}
+被子植物
+:::
+:::
+
+::: {.absolute .b left=1131 top=550}
+::: {style="font-size:40px"}
+サボテン
+:::
+:::
+
+::: {.absolute .cite left=49 top=612 width=530}
+Ellepola. et al. *Commun Biol* 5, 347 (2022). <https://doi.org/10.1038/s42003-022-03292-1>
+:::
+
+::: {.absolute .cite left=598 top=612 width=500}
+Qian. et al. *Plant Diversity* 46, 149-157 (2024). <https://doi.org/10.1016/j.pld.2023.11.004>
+:::
+
+::: {.absolute .cite left=1131 top=612 width=440}
+Soto-Trejo et al. *Plant Ecol Evo* 157, 42-54 (2024). <https://www.jstor.org/stable/48770170>
+:::
+
+::: {.absolute left=49 top=760 width=1400}
+::: {style="font-size:46px; line-height:1.3"}
+データサイエンスのツールを作ると、自分の研究だけでなく、<br>**他の研究も加速される**
+:::
+:::
+
+## 常に最新状態を保つ全シダ植物系統樹の構築 {.section-slide}
+
+::: {.section-ref}
+Nitta, J. H., E. Schuettpelz, S. Ramírez-Barahona, and W. Iwasaki (2022). "An open and continuously updated fern tree of life". *Frontiers in Plant Science* 13, p. 909768. DOI: [10.3389/fpls.2022.909768](https://doi.org/10.3389/fpls.2022.909768)
+:::
+
+## Q5 シダ植物の環境ってどんなところ？ {.quiz}
+
+![](images/s07-1.png){.absolute left=800 top=56 width=725}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## シダ植物は多様である {.title-xnarrow}
+
+![](images/s54-fig.jpg){.absolute left=690 top=100 width=910}
+
+::: {.absolute left=55 top=215 width=625}
+::: {style="font-size:50px; line-height:1.3"}
+- シダ植物が**広く分布していて、環境と密接な関係を持っている**ため、様々なスケールで生物多様性のモデルシステムとしてふさわしい
+:::
+:::
+
+![](images/s54-arrow.png){.absolute left=110 top=690 width=90}
+
+::: {.absolute left=212 top=777 width=1000}
+::: {style="font-size:50px"}
+**地球規模**でシダ植物の進化を解析したい
+:::
+:::
+
+::: notes
+みな様ご存知かと思いますが、シダ植物には二つの異なるライフステージがあります。
+
+通常「シダ植物」と呼ばれている、大きな方は「胞子体」と言って、クチクラも根っこも持つ、立派な維管束植物です。
+
+それに対して、もっともっと小さな方の「配偶体」は維管束もクチクラも根っこも持っていない、どちらかというと苔に近い植物です。
+
+これは両方ともシダ植物です。
+:::
+
+## 地球規模でシダ植物の進化を研究するには、地球規模の**系統種**が必要
+
+![](images/s55-1.png){.absolute left=244 top=216 width=416}
+![](images/s55-2.png){.absolute left=800 top=333 width=667}
+
+::: {.absolute .cite left=980 top=835}
+<https://ja.wikipedia.org/wiki/系統樹>
+:::
+
+## シダ植物では、**属**や**科**内の関係を数個の遺伝子で調べる研究が盛ん
+
+![](images/s56-fig.png){.absolute left=100 top=355 width=1400}
+
+## 細かい系統樹から全体的な系統樹へ
+
+![](images/s57-fig.png){.absolute left=0 top=230 width=1600}
+
+::: {.absolute left=65 top=200 width=680}
+- 様々な先行研究はすべてオンラインデータベース「**GenBank**」にデータを置く
+:::
+
+## 細かい系統樹から全体的な系統樹へ
+
+![](images/s58-fig.png){.absolute left=0 top=170 width=1600}
+
+::: {.absolute left=65 top=200 width=680}
+- [様々な先行研究はすべてオンラインデータベース「GenBank」にデータを置く]{.muted}
+- このデータを再利用して、**全体的な系統樹**を作ることができる
+:::
+
+## 細かい系統樹から全体的な系統樹へ
+
+![](images/s59-fig.png){.absolute left=720 top=185 width=830}
+
+::: {.absolute left=65 top=200 width=680}
+- [様々な先行研究はすべてオンラインデータベース「GenBank」にデータを置く]{.muted}
+- [このデータを再利用して、全体的な系統樹を作ることができる]{.muted}
+- **これは時間がかかる。**次の系統樹ができるまで**６−７年間**待つ
+:::
+
+::: {.absolute left=39 top=795 width=760}
+::: {style="font-size:40px"}
+→ **自動的に**系統樹を作るシステムが必要
+:::
+:::
+
+## 自動的に更新される系統作成システムの構築
+
+![](images/s60-fig.png){.absolute left=230 top=170 width=1250}
+
+::: {.absolute .cite left=60 top=825}
+Nitta et al. (2022) Front. Plant Sci. 13
+:::
+
+## FTOL (**F**ern **T**ree **o**f **L**ife）
+
+![](images/s61-1.png){.absolute left=0 top=112 width=1229}
+
+::: {.absolute left=1023 top=30}
+::: {style="font-size:40px"}
+<https://fernphy.github.io/>
+:::
+:::
+
+::: {.absolute left=1214 top=210 width=370}
+::: {style="font-size:40px; line-height:1.3"}
+- 全約12,000種のうち
+- **5,785種カバー**
+- 今までの一番大きな系統樹と比べて**40%増加**<br>[(Testo and Sundue 2016)]{.xs}
+:::
+:::
+
+::: {.absolute .cite left=682 top=812 width=400}
+::: {style="font-size:22px; color:#1f1f1f"}
+PPGI (2016)の分類に従う<br>最新シーケンス　2021-12-31
+:::
+:::
+
+::: {.absolute .cite left=1230 top=834 width=360}
+::: {style="font-size:18px"}
+Testo and Sundue. *Mol. Phy. Evol.* 105 (2016): 200-211.
+:::
+:::
+
+::: notes
+今回の系統樹は全シダ約１万2千種の内、半分近く、すなわち、5563種が入っています。
+
+これは今まで発表されたシダ植物の系統樹の中で一番多かったものと比べると40％の増加です。
+
+スライドに種名を書いてもとても読めませんので、色でシダ植物の主な目と亜目を示しています。
+
+棒グラフの数には目に入っている全種の数、棒の高さはカバー率です。目ごとにカバー率は25％から70％くらいになっています。
+
+ここで系統樹の詳細に入って説明することはできませんが、大まかな構造は今までの系統樹と概ね一致しています。
+:::
+
+## {}
+
+::: {.absolute left=13 top=5}
+::: {style="font-size:53px"}
+<https://fernphy.github.io/>
+:::
+:::
+
+![](images/s62-1.jpg){.absolute left=188 top=105 width=1199}
+
+## {}
+
+::: {.absolute left=13 top=5}
+::: {style="font-size:53px"}
+<https://fernphy.github.io/>
+:::
+:::
+
+::: {.absolute left=36 top=117 width=380}
+::: {style="font-size:53px; line-height:1.3"}
+系統樹の<br>ダウンロード
+:::
+:::
+
+![](images/s63-1.png){.absolute left=391 top=117 width=1123}
+
+## {}
+
+::: {.absolute left=13 top=5}
+::: {style="font-size:53px"}
+<https://fernphy.github.io/>
+:::
+:::
+
+::: {.absolute left=36 top=117 width=340}
+::: {style="font-size:53px; line-height:1.3"}
+系統樹の<br>可視化
+:::
+:::
+
+::: {.absolute left=391 top=90}
+<video src="videos/ftol-viewer.mp4" poster="images/s64-1.png" width="913" controls data-autoplay muted playsinline></video>
+:::
+
+## FTOL 2.0では、手動的な部分をAIに任せる
+
+![](images/s65-fig.png){.absolute left=230 top=135 width=1250}
+
+::: {.absolute .cite left=60 top=825}
+Nitta et al. in prep
+:::
+
+## 最新状態のシダ類系統樹をいつでも手に入れることが可能に
+
+![](images/s66-fig.png){.absolute left=390 top=215 width=820}
+
+## 4年間で100回以上引用される
+
+![](images/s67-1.jpg){.absolute left=87 top=218 width=441}
+![](images/s67-2.jpg){.absolute left=604 top=208 width=503}
+![](images/s67-3.jpg){.absolute left=1156 top=155 width=444}
+
+::: {.absolute .cite left=30 top=800 width=560}
+Suissa, J.S. et al. *Nat. Commun.* 15, 4392 (2024) <https://doi.org/10.1038/s41467-024-48646-x>
+:::
+
+::: {.absolute .cite left=618 top=800 width=500}
+Aros-Mualin & Kessler, *Annals of Botany* (2024) <https://doi.org/10.1093/aob/mcae167>
+:::
+
+::: {.absolute .cite left=1140 top=800 width=450}
+Mueller et al. *Plant J.* 114, 875-894 (2023) <https://doi.org/10.1111/tpj.16178>
+:::
+
+## コミュニティ型シダ植物の分類体系 {.section-slide}
+
+::: {.section-ref}
+Nitta et al. 未発表
+:::
+
+## Q6「分類体系」とは？ {.quiz}
+
+![](images/s07-1.png){.absolute left=800 top=56 width=725}
+
+::: {.absolute .quiz-footer left=30 top=800}
+もしくは、gosocrative.comへ行って、NITTA9359を記入
+:::
+
+## {}
+
+![](images/s70-fig.jpg){.absolute left=720 top=60 width=880}
+
+::: {.absolute left=43 top=43 width=820}
+::: {style="font-size:60px; line-height:1.25; font-weight:300"}
+生物科学者にとって、<br>**分類体系**は**共通言語**<br>である
+:::
+:::
+
+::: {.absolute left=43 top=360 width=690}
+::: {style="font-size:56px; line-height:1.3"}
+- 分類体系がないとコミュニケーションができない
+:::
+:::
+
+::: {.absolute .cite left=873 top=775}
+::: {style="font-size:16px"}
+<https://www.irasutoya.com/2019/12/blog-post_21.html>
+:::
+:::
+
+## {}
+
+![](images/s71-fig.jpg){.absolute left=720 top=55 width=880}
+
+::: {.absolute left=43 top=43 width=820}
+::: {style="font-size:60px; line-height:1.25; font-weight:300"}
+生物科学者にとって、<br>**分類体系**は**共通言語**<br>である
+:::
+:::
+
+::: {.absolute left=43 top=360 width=640}
+::: {style="font-size:52px; line-height:1.3"}
+- 分類体系がないとコミュニケーションができない
+- 分類体系がないと、何の話をしているのか、わからない！
+:::
+:::
+
+::: {.absolute .cite left=1000 top=860}
+::: {style="font-size:16px"}
+<https://en.wikipedia.org/wiki/Tomato>
+:::
+:::
+
+## シダ植物の分類はリンネから始まる
+
+::: {style="max-width:720px" .md}
+- 1707-1778（スウェーデン）
+- 学名（二名法）を初めて定義した
+- 分類体系には主に生殖に関する特徴を使った
+- シダ植物は「生殖器官」（花）を持たないので、「Crypotogams」として苔などと一緒にされた
+:::
+
+![](images/s72-1.jpg){.absolute left=860 top=222 width=388}
+![](images/s72-2.jpg){.absolute left=1215 top=453 width=335}
+
+::: {.absolute left=860 top=835}
+::: {style="font-size:30px"}
+Linnaeus (1753)
+:::
+:::
+
+::: notes
+シダ植物の最先端を話す前には、まずその歴史を少し説明したいと思います。
+
+現在のシダ植物の分類は他の動植物の多くと同じように、スイスのリンネから始まったと言えます。
+
+リンネの一番大きな貢献は現在でも使われている学名のシステム、つまり種を属名と種名で定義する二名法です。
+
+その時までは生物多様性を整理する方法が決まっていなかったので、種の名前は適当に付けられていて、非常に混乱していました。
+
+リンネがどの生物にも使える分類体系を定義することによって生物学が大いに進みました。
+
+しかし、リンネのシステムは主に性的な機関、つまり、植物では「花」を重視していましたので、リンネにとってシダ植物は謎でした。そのため、苔やキノコと一緒に花を持たない「Cryptogams」というグループにされました。
+:::
+
+## DNAまでのシダ植物の分類
+
+::: {style="max-width:960px"}
+- 主に**胞子嚢群**を重視する
+- 最初には類似性だけを考えた
+- 進化論が出来てから、**自然なグループ**（つまり、単系統）を分類群にしようとする
+:::
+
+![](images/s73-1.jpg){.absolute left=110 top=578 width=280}
+![](images/s73-2.png){.absolute left=429 top=577 width=347}
+![](images/s73-3.png){.absolute left=814 top=574 width=280}
+![](images/s73-4.png){.absolute left=1133 top=164 width=424}
+
+::: {.absolute left=110 top=770 width=280}
+::: {style="font-size:30px; text-align:center"}
+Swartz (1801)
+:::
+:::
+
+::: {.absolute left=419 top=770 width=367}
+::: {style="font-size:30px; text-align:center"}
+Hooker and Bauer (1842)
+:::
+:::
+
+::: {.absolute left=814 top=818 width=280}
+::: {style="font-size:30px; text-align:center"}
+Copeland (1947)
+:::
+:::
+
+::: {.absolute .cite left=1133 top=800 width=460}
+::: {style="font-size:16px"}
+Hooker and Bauer (1842) in Rauh (1998) Am. Fern J. 88
+:::
+:::
+
+::: notes
+リンネから今までの間にシダ植物の分類は生物学的研究の進歩につれて色々な変化がありましたが、今それを全部説明する時間がないので、簡単に触れることにします。
+
+DNA解析ができるようになるまでは多くの分類システムはリンネの影響を受けて、「性」に関する部分、つまりシダ植物では胞子を重視していました。初期の分類体制は特徴の類似度だけ分類を定義していましたが、ダーウインの進化論ができてからは進化的なまとまりを定義しようとするようになりました。つまり、自然な分類群を求めるようになりました。
+:::
+
+## DNAによる大きな発見
+
+![](images/s74-fig.png){.absolute left=650 top=40 width=950}
+
+::: {.absolute left=60 top=230 width=560}
+- 「シダ植物」は自然な分類群**ではない**
+- **シダ類は種子植物と姉妹関係**を持つ（起源が同時代）
+- トクサやマツバランはシダ類の仲間である
+:::
+
+::: {.absolute .cite left=48 top=830}
+Pryer et al. 2004 *Am. J. Bot.* 91
+:::
+
+## PPG（Pteridophyte Phylogeny Group シダ植物系統グループ)
+
+::: {style="max-width:620px" .md}
+- 今までの分類システムは**個人**（あるいは、少人数）によって決められた
+- PPGは、なるべく多くの研究者の**総意**による
+- 2016年にPPG Iが完成
+:::
+
+![](images/s75-1.png){.absolute left=754 top=194 width=736}
+![](images/s75-2.png){.absolute left=288 top=601 width=325}
+
+::: {.absolute left=45 top=790 width=240}
+::: {style="font-size:33px; line-height:1.25"}
+今まで：**個人**による分類体制
+:::
+:::
+
+::: {.absolute left=640 top=665}
+::: {style="font-size:70px; color:#1F5F7A"}
+➡
+:::
+:::
+
+::: {.absolute left=760 top=808 width=700}
+::: {style="font-size:40px"}
+PPG：**コミュニティ**による分類体制
+:::
+:::
+
+## PPG IIに向けて
+
+::: {style="max-width:470px" .md}
+- 2016年以来、約80件の変更（**新しい分類群**）が発表された
+- これらの分類群を認めるかどうか、**議論する必要**あり
+:::
+
+::: {.absolute left=110 top=665}
+::: {style="font-size:40px"}
+新しい分類群の例 ⟶
+:::
+:::
+
+![](images/s76-1.jpg){.absolute left=613 top=186 width=374}
+![](images/s76-2.jpg){.absolute left=1039 top=186 width=510}
+
+::: {.absolute left=1039 top=645 width=520}
+::: {style="font-size:28px; line-height:1.3"}
+*Sitobolium*（旧*Dennstaedtia*）<br>イヌシダ<br>Triana-Morena et al. (2022)
+:::
+:::
+
+::: {.absolute left=613 top=725 width=420}
+::: {style="font-size:28px; line-height:1.3"}
+[×*Osmunimunda*（旧*Osmunda*）]{style="white-space:nowrap"}<br>コゼンマイ<br>Wan & Zhang (2022)
+:::
+:::
+
+## PPG IIのコミュニティ
+
+::: {.absolute left=96 top=105 width=1400}
+::: {style="font-size:40px"}
+- 36ヶ国を含む計**195人**（PPG Iでは94人）
+- 4人の運営委員会
+:::
+:::
+
+![](images/s77-fig.png){.absolute left=0 top=215 width=1600}
+
+## PPG IIのコミュニティ
+
+![](images/s78-1.jpg){.absolute left=0 top=118 width=1600}
+
+::: {.absolute .b left=40 top=785 width=1100}
+::: {style="font-size:30px; color:white; line-height:1.3; text-shadow:0 0 6px rgba(0,0,0,0.8)"}
+２０回 国際植物分類学会大会にて（2024年7月、マドリッド）<br>20ヶ国を含む60人がPPGワークショップ参加した
+:::
+:::
+
+## PPG IIの議論の場
+
+::: {style="max-width:960px" .md}
+- PPG Iの議論は**メール**で行われた
+  - 不透明
+  - 残らない
+- PPG IIは**GitHub**を使うことに
+  - （元々はソフト開発のためのサイト）
+  - 議論する機能が豊富
+  - 議論の記録が（ほぼ）永遠、オープンに残る
+:::
+
+![](images/s79-3.png){.absolute left=1183 top=199 width=206}
+![](images/s79-1.png){.absolute left=1089 top=405 width=396}
+![](images/s79-2.png){.absolute left=337 top=640 width=860}
+
+::: {.absolute left=1407 top=255}
+::: {style="font-size:80px"}
+❌
+:::
+:::
+
+::: {.absolute left=1411 top=445}
+::: {style="font-size:80px"}
+⭕️
+:::
+:::
+
+## 議論の場：[<https://github.com/pteridogroup/ppg>]{style="font-size:0.85em"}
+
+![](images/s80-1.png){.absolute left=47 top=180 width=1461}
+
+## 議論の場：[<https://github.com/pteridogroup/ppg>]{style="font-size:0.85em"}
+
+![](images/s81-1.png){.absolute left=190 top=222 width=1150}
+
+## 投票をGoogle Formsで行う
+
+![](images/s82-2.png){.absolute left=36 top=150 width=751}
+![](images/s82-1.png){.absolute left=838 top=150 width=733}
+![](images/s82-3.png){.absolute left=879 top=396 width=215}
+![](images/s82-4.jpg){.absolute left=39 top=470 width=554}
+
+::: {.absolute left=608 top=730 width=520}
+::: {style="font-size:30px; line-height:1.3"}
+新属*Sahashia*（旧*Botrypus*）<br>ナガホノナツノハナワラビ<br>Zhang et al. (2019)
+:::
+:::
+
+::: {.absolute .cite left=36 top=855 width=700}
+::: {style="font-size:16px"}
+V.S. Volkotrub <https://www.gbif.org/occurrence/2005351333>
+:::
+:::
+
+## *Lecanopteris*（ウラボシ科）問題
+
+![](images/s83-1.jpg){.absolute left=216 top=134 width=1201}
+
+::: {.absolute left=216 top=805}
+::: {style="font-size:40px"}
+**アリと共生する**ことで有名
+:::
+:::
+
+::: {.absolute .cite left=1074 top=800 width=500}
+::: {style="font-size:16px"}
+<https://blog.tepapa.govt.nz/2021/12/20/a-new-scientific-name-for-one-of-aotearoas-most-common-ferns-kowaowao-again/>
+:::
+:::
+
+## *Lecanopteris*（ウラボシ科）問題
+
+![](images/s84-fig.png){.absolute left=90 top=170 width=1510}
+
+::: {.absolute left=83 top=785 width=900}
+::: {style="font-size:32px; line-height:1.3"}
+そもそもヌカボシクリハラン属<br>（*Microsorum*）を**使い過ぎた**のが問題
+:::
+:::
+
+## 投票によって**一部**の問題が解決された
+
+![](images/s85-fig.png){.absolute left=90 top=240 width=1510}
+
+## 議論の目標を達成した
+
+![](images/s86-1.png){.absolute left=161 top=130 width=1250}
+
+::: {.absolute left=236 top=773 width=1174}
+::: {style="font-size:40px; line-height:1.3"}
+2023年5月以降、提案 **79件** を受けて、議論し、投票を行った（目標：約80分類群）
+:::
+:::
+
+## PPG II は完成した
+
+::: {style="max-width:520px"}
+- TAXON に 受理された
+- 37 ヶ国を代表する<br>171 名の著者
+:::
+
+![](images/s87-1.png){.absolute left=628 top=67 width=972}
+
+## 今後の予定：断続的に種レベルのデータをキューレート（管理）する
+
+::: {.md}
+- オンラインデータベース「World Flora Online」と統合し、分類学データベース編集ツール「Rhakhis」によってPPGメンバー（シダ植物の専門家）がデータを管理する
+:::
+
+![](images/s88-1.png){.absolute left=143 top=520 width=1303}
+
+::: {.absolute left=143 top=736}
+::: {style="font-size:46px"}
+<https://www.worldfloraonline.org/>
+:::
+:::
+
+## Rhakhis による共同編集
+
+- 分類学上のルールを強制できる
+- クラウド型なので、ファイルのやり取りが不要
+
+![](images/s89-1.png){.absolute left=110 top=438 width=1020}
+
+## オープンでコミュニティ主導の利点
+
+::: {style="max-width:720px"}
+- データベースの更新をより高頻度で行える
+  - また10年間を待つ必要はありません！
+  - PPG 2.0.1, 2.0.2, など
+- 多くの専門家で作業を分担でき、 データの品質と最新性を保ちやすい
+:::
+
+![](images/s90-1.png){.absolute left=864 top=222 width=600}
+
+## **進化生物学的**な研究に**データサイエンス**の手法を導入するとどうなる？
+
+![](images/s91-fig.png){.absolute left=0 top=200 width=1600}
+
+::: {.absolute left=110 top=195 width=800}
+::: {style="font-size:46px"}
+- 自分の研究に必要なコードを書く
+:::
+:::
+
+::: {.absolute left=150 top=322 width=800}
+::: {style="font-size:46px; line-height:1.25"}
+**他の研究者が使える**ように<br>パッケージ化する
+:::
+:::
+
+::: {.absolute left=110 top=450 width=600}
+::: {style="font-size:46px"}
+- 簡単に更新ができる
+:::
+:::
+
+::: {.absolute left=150 top=592 width=800}
+::: {style="font-size:46px"}
+**誰でも最新のデータを入手**できる
+:::
+:::
+
+::: {.absolute left=110 top=667 width=880}
+::: {style="font-size:46px"}
+- オープンサイエンスのツールを導入
+:::
+:::
+
+::: {.absolute left=140 top=805 width=1000}
+::: {style="font-size:46px"}
+**コミュニテイによる最適な見解**が得られる
+:::
+:::
+
+::: {.absolute .b left=1136 top=555 width=480}
+::: {style="font-size:60px; line-height:1.25"}
+様々な研究の<br>加速に繋がる
+:::
+:::

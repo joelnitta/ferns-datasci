@@ -1,0 +1,152 @@
+/*-- scss:defaults --*/
+
+// Japanese-first font stack. Noto Sans JP is loaded from Google Fonts (see
+// the @import below); the system fonts are used when offline.
+$font-family-sans-serif: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+$font-family-monospace: "SFMono-Regular", Menlo, Consolas, monospace;
+
+// The canvas is 1600 x 900 (same aspect and coordinates as the original
+// 16:9 PowerPoint, where 1pt = 1.667px). Body text is ~26pt, titles ~38pt.
+$presentation-font-size-root: 44px;
+$presentation-line-height: 1.35;
+$presentation-heading-font-weight: 300;
+$presentation-h2-font-size: 1.45em;
+$presentation-heading-line-height: 1.2;
+$presentation-heading-text-transform: none;
+
+$body-color: #1f1f1f;
+$presentation-heading-color: #1f1f1f;
+$link-color: #1f6f9a;
+$code-block-font-size: 0.6em;
+
+/*-- scss:rules --*/
+
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap");
+
+.reveal {
+  // Natural line breaks for Japanese (Chrome); harmless elsewhere.
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.reveal .slides > section,
+.reveal .slides > section > section {
+  box-sizing: border-box;
+  height: 900px;
+  padding: 30px 90px 20px 90px;
+}
+
+.reveal h2 {
+  position: relative;
+  z-index: 10;
+  margin: 0 0 28px 0;
+}
+
+.reveal strong { font-weight: 700; }
+
+.reveal ul, .reveal ol {
+  margin-left: 0.2em;
+  padding-left: 1em;
+}
+.reveal li { margin-bottom: 0.25em; }
+.reveal ul ul, .reveal ol ul {
+  font-size: 0.85em;
+  margin-top: 0.15em;
+}
+.reveal p { margin: 0 0 0.4em 0; }
+
+// Positioned images sit underneath; text (flowing or positioned) on top.
+.reveal .absolute { z-index: 5; }
+.reveal img.absolute, .reveal .absolute img { z-index: 1; }
+.reveal .slides section > ul,
+.reveal .slides section > ol,
+.reveal .slides section > div:not(.absolute),
+.reveal .slides section > p:not(:has(img)) {
+  position: relative;
+  z-index: 3;
+}
+
+.reveal pre { box-shadow: none; }
+.reveal pre code { max-height: none; }
+
+// ---- text size helpers -----------------------------------------------------
+
+.reveal .lg  { font-size: 1.15em; }
+.reveal .md  { font-size: 0.9em; }
+.reveal .sm  { font-size: 0.8em; }
+.reveal .xs  { font-size: 0.65em; }
+.reveal .b   { font-weight: 700; }
+.reveal .muted { color: #a6a6a6; }
+
+// Citations, URLs and photo credits
+.reveal .cite {
+  font-size: 20px;
+  line-height: 1.3;
+  color: #555;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.reveal .cite a { color: #1f6f9a; }
+
+// Label sitting on a photo
+.reveal .photo-label {
+  font-size: 18px;
+  background: #fff;
+  padding: 0 4px;
+  min-width: 190px;
+  line-height: 1.3;
+}
+
+// ---- slide types -----------------------------------------------------------
+
+// Title of the whole lecture
+.reveal .lecture-title {
+  color: #fff;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.reveal .lecture-author { color: #fff; font-size: 40px; line-height: 1.5; }
+.reveal .lecture-author a { color: #9fd0ff; }
+
+// Section dividers
+.reveal section.section-slide h2 {
+  font-size: 88px;
+  font-weight: 400;
+  margin-top: 170px;
+  max-width: 1420px;
+}
+.reveal section.section-slide .section-ref {
+  font-size: 30px;
+  color: #777;
+  max-width: 1300px;
+}
+
+// Quiz slides (Socrative)
+.reveal section.quiz h2 { max-width: 720px; font-weight: 400; }
+.reveal section.quiz ol {
+  font-size: 54px;
+  line-height: 1.25;
+  list-style-type: upper-alpha;  // answers are A-E (Quarto's ol[type=a] rule would make them a-e)
+}
+.reveal section.quiz-wide h2 { max-width: none; }
+.reveal section.quiz-wide ol { font-size: 44px; }
+.reveal .quiz-footer {
+  font-size: 52px;
+  white-space: nowrap;
+}
+
+// Title kept short so it does not run into an image on the right
+.reveal section.title-narrow h2 { max-width: 1000px; }
+.reveal section.title-xnarrow h2 { max-width: 640px; }
+.reveal section.title-right h2 { text-align: right; }
+
+// Full-bleed photo slides have no padding
+.reveal section.bleed { padding: 0; }
+
+// Slide number
+.reveal .slide-number {
+  font-size: 18px;
+  background: none;
+  color: #888;
+}

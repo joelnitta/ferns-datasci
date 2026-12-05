@@ -1,1 +1,4 @@
 *.pptx
+.quarto/
+*_files/
+nitta-ferns-data-sci.html
