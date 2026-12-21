@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系統樹を回転させてみよう</title>
+<style>
+  :root { --ink:#1f1f1f; --grey:#555; --accent:#1f8aa6; --node:#e8b400; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--ink);
+    font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  }
+  #app { display: flex; height: 100%; }
+  #stage { position: relative; flex: 1; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  canvas.over-node { cursor: pointer; }
+  #hint {
+    position: absolute; left: 16px; bottom: 10px; font-size: 19px; color: #666;
+    pointer-events: none;
+  }
+  #hint b { color: var(--ink); }
+  #panel {
+    width: 330px; box-sizing: border-box; padding: 14px 18px; border-left: 1px solid #e3e3e3;
+    display: flex; flex-direction: column; gap: 12px; overflow-y: auto; font-size: 19px;
+  }
+  .group h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; color: #777; letter-spacing: .05em; }
+  .btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .btns.four { grid-template-columns: repeat(4, 1fr); }
+  .btns.three { grid-template-columns: repeat(3, 1fr); }
+  button {
+    font: inherit; font-size: 18px; padding: 6px 4px; border: 1px solid #bdbdbd; background: #f6f6f6;
+    border-radius: 8px; cursor: pointer; color: var(--ink);
+  }
+  button:hover { background: #ececec; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .arrow { font-size: 22px; line-height: 1; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 17px; cursor: pointer; }
+  label.check input { width: 18px; height: 18px; }
+  #info { border-top: 1px solid #e3e3e3; padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+  #order { font-size: 20px; letter-spacing: .04em; }
+  #order .sep { color: #aaa; }
+  #clades { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 17px; padding: 2px 8px; border-radius: 999px; background: #eef5f7; border: 1px solid #cfe3e8;
+  }
+  .chip.hl { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .note { font-size: 15px; color: #777; }
+  em.sp { font-style: italic; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hint"><b style="color:#e8b400">●</b> をクリック：そのノードを軸に回転　／　ドラッグ：視点を変える</div>
+  </div>
+  <div id="panel">
+    <div class="group">
+      <h3>形</h3>
+      <div class="btns" id="shapeBtns">
+        <button data-v="rect">直角</button>
+        <button data-v="slant">斜め</button>
+        <button data-v="circ">円形</button>
+        <button data-v="radial">放射</button>
+      </div>
+    </div>
+    <div class="group">
+      <h3>向き（根から先端へ）</h3>
+      <div class="btns four" id="orientBtns">
+        <button data-v="right" class="arrow" title="右向き">→</button>
+        <button data-v="left" class="arrow" title="左向き">←</button>
+        <button data-v="up" class="arrow" title="上向き">↑</button>
+        <button data-v="down" class="arrow" title="下向き">↓</button>
+      </div>
+    </div>
+    <div class="group">
+      <h3>系統樹</h3>
+      <div class="btns three" id="treeBtns">
+        <button data-v="lecture">A〜E</button>
+        <button data-v="random">ランダム</button>
+        <button data-v="ferns">シダ</button>
+      </div>
+    </div>
+    <div class="group">
+      <h3>操作</h3>
+      <div class="btns">
+        <button id="shuffleBtn">シャッフル</button>
+        <button id="resetBtn">元に戻す</button>
+        <button id="viewBtn">視点リセット</button>
+        <button id="spinBtn">ぐるっと見る</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="tiltChk" checked> 回転するとき斜めから見る</label>
+    <div id="info">
+      <div>
+        <h3 style="margin:0 0 4px;font-size:17px;color:#777">見た目の並び（変わる）</h3>
+        <div id="order"></div>
+      </div>
+      <div id="cladeBox">
+        <h3 style="margin:0 0 6px;font-size:17px;color:#777">関係＝クレード（変わらない）</h3>
+        <div id="clades"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// Trees
+// ---------------------------------------------------------------------------
+const TREES = {
+  lecture: { newick: "(((A,B),(C,D)),E);", font: 46, italic: false },
+  ferns: {
+    newick: "((Lycopodium,Selaginella),(Equisetum,((Psilotum,Ophioglossum),(Marattia,(Osmunda,(Hymenophyllum,(Gleichenia,(Lygodium,(Azolla,(Cyathea,Asplenium)))))))))));",
+    font: 26, italic: true
+  },
+  random: { newick: null, font: 38, italic: false }
+};
+
+function parseNewick(str) {
+  str = str.trim().replace(/;$/, "");
+  let i = 0;
+  function node() {
+    const n = { children: [], name: "" };
+    if (str[i] === "(") {
+      i++;
+      n.children.push(node());
+      while (str[i] === ",") { i++; n.children.push(node()); }
+      i++; // ')'
+    }
+    let name = "";
+    while (i < str.length && !",()".includes(str[i])) name += str[i++];
+    n.name = name.trim();
+    return n;
+  }
+  return node();
+}
+
+function randomTree(nTips) {
+  let pool = Array.from({ length: nTips }, (_, k) => ({ name: String.fromCharCode(65 + k), children: [] }));
+  while (pool.length > 1) {
+    const a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const b = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    pool.push({ name: "", children: [a, b] });
+  }
+  return pool[0];
+}
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const K = 32, KH = 16;           // points per branch (elbow = two halves)
+const STEM = 0.45;               // length of the root stem (in node-depth units)
+const FOCAL = 2000;              // perspective focal length (world units)
+const LINE_W = 5, NODE_R = 10;   // world units
+
+const state = { shape: "rect", orient: "right", tree: "lecture", tilt: true };
+let root, nodes = [], nTips = 0, Dmax = 1, treeCfg = TREES.lecture;
+let origOrder = new Map();       // node id -> original children array
+let cur = null;                  // current geometry {e, n, dir}
+let anim = null;
+const queue = [];
+const view = { yaw: 0, pitch: 0, s: 1, bx: 0, by: 0, ts: 1, tbx: 0, tby: 0 };
+const tilt = { yaw: 0, pitch: 0 };
+let hoverNode = null;
+let spinning = null;
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+
+// ---------------------------------------------------------------------------
+// Tree indexing and layout
+// ---------------------------------------------------------------------------
+function loadTree(key) {
+  state.tree = key;
+  treeCfg = TREES[key];
+  root = key === "random" ? randomTree(8) : parseNewick(treeCfg.newick);
+  nodes = [];
+  (function index(n, parent) {
+    n.id = nodes.length; n.parent = parent; nodes.push(n);
+    n.children.forEach(c => index(c, n));
+  })(root, null);
+  origOrder = new Map(nodes.map(n => [n.id, n.children.slice()]));
+  cur = buildTarget();
+  fitTo(cur, true);
+  updateInfo();
+}
+
+function computeDT() {
+  (function h(n) { n.h = n.children.length ? 1 + Math.max(...n.children.map(h)) : 0; return n.h; })(root);
+  const Hroot = root.h;
+  let i = 0;
+  (function walk(n) {
+    n.d = STEM + (Hroot - n.h);
+    if (!n.children.length) n.t = i++;
+    else { n.children.forEach(walk); n.t = (n.children[0].t + n.children[n.children.length - 1].t) / 2; }
+  })(root);
+  nTips = i; Dmax = STEM + Hroot;
+}
+
+const isRadial = () => state.shape === "circ" || state.shape === "radial";
+
+// (depth d, tip position t) -> world point on the z = 0 plane
+function M(d, t) {
+  const o = state.orient;
+  if (isRadial()) {
+    const R = 300;
+    const r = R * Math.max(0, d - STEM) / (Dmax - STEM);
+    const base = { right: 0, up: Math.PI / 2, left: Math.PI, down: -Math.PI / 2 }[o];
+    const phi = base + Math.PI - 2 * Math.PI * (t + 0.5) / nTips;
+    return [r * Math.cos(phi), r * Math.sin(phi), 0];
+  }
+  const u = d / Dmax, v = nTips > 1 ? t / (nTips - 1) : 0.5;
+  const TW = 700, TH = Math.min(560, 70 * nTips);          // horizontal trees
+  const TV = Math.min(820, 110 * nTips), TD = 440;         // vertical trees
+  if (o === "right") return [-TW / 2 + u * TW, TH / 2 - v * TH, 0];
+  if (o === "left")  return [TW / 2 - u * TW, TH / 2 - v * TH, 0];
+  if (o === "down")  return [-TV / 2 + v * TV, TD / 2 - u * TD, 0];
+  return [-TV / 2 + v * TV, -TD / 2 + u * TD, 0];             // up
+}
+
+function dirAt(d, t) {
+  const a = M(d, t), b = M(d + 0.05, t);
+  return norm(sub(b, a));
+}
+
+function buildTarget() {
+  computeDT();
+  const T = { e: {}, n: {}, dir: {} };
+  for (const n of nodes) { T.n[n.id] = M(n.d, n.t); T.dir[n.id] = dirAt(n.d, n.t); }
+  const elbow = state.shape === "rect" || state.shape === "circ";
+  for (const c of nodes) {
+    const p = c.parent;
+    const pd = p ? p.d : 0, pt = p ? p.t : c.t;
+    const pts = [];
+    if (elbow) {
+      for (let k = 0; k < KH; k++) { const f = k / (KH - 1); pts.push(M(pd, pt + (c.t - pt) * f)); }
+      for (let k = 0; k < KH; k++) { const f = k / (KH - 1); pts.push(M(pd + (c.d - pd) * f, c.t)); }
+    } else {
+      const a = M(pd, pt), b = M(c.d, c.t);
+      for (let k = 0; k < K; k++) pts.push(lerp3(a, b, k / (K - 1)));
+    }
+    T.e[c.id] = pts;
+  }
+  return T;
+}
+
+// ---------------------------------------------------------------------------
+// Vector helpers
+// ---------------------------------------------------------------------------
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function scale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+function lerp3(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+function rotVec(v, A, th) {   // Rodrigues
+  const c = Math.cos(th), s = Math.sin(th);
+  return add(add(scale(v, c), scale(cross(A, v), s)), scale(A, dot(A, v) * (1 - c)));
+}
+function rotPt(p, P, A, th) { return add(P, rotVec(sub(p, P), A, th)); }
+function clone(G) {
+  const C = { e: {}, n: {}, dir: {} };
+  for (const k in G.e) C.e[k] = G.e[k].map(p => p.slice());
+  for (const k in G.n) C.n[k] = G.n[k].slice();
+  for (const k in G.dir) C.dir[k] = G.dir[k].slice();
+  return C;
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function descIds(n) {
+  const out = [];
+  (function w(m) { m.children.forEach(c => { out.push(c.id); w(c); }); })(n);
+  return out;
+}
+function tipsOf(n) {
+  if (!n.children.length) return [n.name];
+  return n.children.flatMap(tipsOf);
+}
+
+// ---------------------------------------------------------------------------
+// Animations
+// ---------------------------------------------------------------------------
+function enqueue(fn) { queue.push(fn); }
+
+function startTween(target, dur) {
+  anim = { type: "tween", t0: performance.now(), dur, from: clone(cur), to: target };
+  fitTo(target);
+}
+
+function startFlip(n, fast) {
+  const from = clone(cur);
+  const P = from.n[n.id], A = norm(from.dir[n.id]);
+  const ids = descIds(n);
+  const r = sub(from.n[n.children[0].id], P);
+  const sgn = cross(A, r)[2] >= 0 ? 1 : -1;   // swing towards the viewer first
+  anim = { type: "flip", t0: performance.now(), dur: fast ? 850 : 1600, from, P, A, ids, sgn, node: n };
+}
+
+function flip(n, fast) {
+  if (!n || !n.children.length) return;
+  enqueue(() => startFlip(n, fast));
+}
+
+function mirror(n) { n.children.reverse(); n.children.forEach(mirror); }
+
+function step(now) {
+  if (!anim && queue.length) queue.shift()();
+  if (anim) {
+    const t = Math.min(1, (now - anim.t0) / anim.dur);
+    const e = ease(t);
+    if (anim.type === "tween") {
+      const { from, to } = anim;
+      for (const k in to.e) cur.e[k] = to.e[k].map((p, i) => lerp3(from.e[k][i], p, e));
+      for (const k in to.n) cur.n[k] = lerp3(from.n[k], to.n[k], e);
+      for (const k in to.dir) cur.dir[k] = norm(lerp3(from.dir[k], to.dir[k], e));
+    } else if (anim.type === "flip") {
+      const { from, P, A, ids, sgn } = anim;
+      const th = sgn * Math.PI * e;
+      for (const id of ids) {
+        cur.n[id] = rotPt(from.n[id], P, A, th);
+        cur.dir[id] = rotVec(from.dir[id], A, th);
+        cur.e[id] = from.e[id].map(p => rotPt(p, P, A, th));
+      }
+      const amt = state.tilt ? Math.sin(Math.PI * t) : 0;
+      // tilt the camera so that the rotation out of the page is visible
+      const horiz = Math.abs(A[0]) >= Math.abs(A[1]);
+      tilt.yaw = amt * (horiz ? 0.55 : 0.25);
+      tilt.pitch = amt * (horiz ? 0.22 : 0.5);
+    }
+    if (t >= 1) {
+      const done = anim;
+      anim = null;
+      tilt.yaw = tilt.pitch = 0;
+      if (done.type === "flip") {
+        mirror(done.node);
+        startTween(buildTarget(), 420);
+        updateInfo();
+      }
+    }
+  }
+  if (spinning) {
+    const t = (now - spinning.t0) / spinning.dur;
+    if (t >= 1) { view.yaw = spinning.y0; spinning = null; }
+    else view.yaw = spinning.y0 + Math.sin(Math.PI * 2 * t) * 0.9;
+  }
+  // smooth camera fit
+  view.s += (view.ts - view.s) * 0.12;
+  view.bx += (view.tbx - view.bx) * 0.12;
+  view.by += (view.tby - view.by) * 0.12;
+}
+
+// ---------------------------------------------------------------------------
+// Fit the drawing (including labels) into the stage
+// ---------------------------------------------------------------------------
+function labelFont(sizePx) {
+  return `${treeCfg.italic ? "italic " : ""}500 ${sizePx}px "Noto Sans JP", "Hiragino Sans", sans-serif`;
+}
+const rotateLabels = () => treeCfg.italic;   // long names follow the branch; letters stay upright
+
+function fitTo(G, instant) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const ext = (p) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); };
+  for (const k in G.n) ext(G.n[k]);
+  for (const k in G.e) G.e[k].forEach(ext);
+  ctx.font = labelFont(treeCfg.font);
+  const gap = 14, fs = treeCfg.font;
+  for (const n of nodes) {
+    if (n.children.length) continue;
+    const p = G.n[n.id], d = G.dir[n.id];
+    const w = ctx.measureText(n.name).width;
+    if (rotateLabels()) {
+      const perp = [-d[1], d[0], 0];
+      const a = add(p, scale(d, gap)), b = add(p, scale(d, gap + w));
+      [a, b].forEach(q => { ext(add(q, scale(perp, fs * 0.6))); ext(add(q, scale(perp, -fs * 0.6))); });
+    } else {
+      const c = add(p, [d[0] * (gap + w / 2), d[1] * (gap + fs / 2), 0]);
+      ext([c[0] - w / 2, c[1] - fs * 0.6, 0]); ext([c[0] + w / 2, c[1] + fs * 0.6, 0]);
+    }
+  }
+  const bw = x1 - x0, bh = y1 - y0;
+  const s = Math.min((W * 0.9) / bw, (H * 0.86) / bh, 1.5);
+  view.ts = s; view.tbx = (x0 + x1) / 2; view.tby = (y0 + y1) / 2;
+  if (instant) { view.s = view.ts; view.bx = view.tbx; view.by = view.tby; }
+}
+
+// ---------------------------------------------------------------------------
+// Projection and drawing
+// ---------------------------------------------------------------------------
+function project(p) {
+  const x = p[0] - view.bx, y = p[1] - view.by, z = p[2];
+  const yaw = view.yaw + tilt.yaw, pitch = view.pitch + tilt.pitch;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const k = FOCAL / (FOCAL - z2);
+  return { x: W / 2 + view.s * k * x1, y: H / 2 - view.s * k * y2, z: z2, k };
+}
+
+let projNodes = [];
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const active = anim && anim.type === "flip" ? anim.node : (!anim ? hoverNode : null);
+  const hl = new Set(active ? descIds(active) : []);
+
+  // branches, far to near
+  const edges = nodes.map(n => {
+    const pts = cur.e[n.id].map(project);
+    const z = pts.reduce((s, q) => s + q.z, 0) / pts.length;
+    const k = pts.reduce((s, q) => s + q.k, 0) / pts.length;
+    return { n, pts, z, k };
+  }).sort((a, b) => a.z - b.z);
+
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const { n, pts, k } of edges) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = hl.has(n.id) ? "#1f8aa6" : "#555";
+    ctx.lineWidth = LINE_W * view.s * k;
+    ctx.stroke();
+  }
+
+  // tip labels
+  for (const n of nodes) {
+    if (n.children.length) continue;
+    const p = project(cur.n[n.id]);
+    const q = project(add(cur.n[n.id], scale(cur.dir[n.id], 20)));
+    let dx = q.x - p.x, dy = q.y - p.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
+    const fs = treeCfg.font * view.s * p.k, gap = 14 * view.s * p.k;
+    ctx.font = labelFont(fs);
+    ctx.fillStyle = hl.has(n.id) ? "#1f8aa6" : "#1f1f1f";
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (rotateLabels()) {
+      const ang = Math.atan2(dy, dx);
+      ctx.textBaseline = "middle";
+      if (dx < -1e-3) { ctx.rotate(ang + Math.PI); ctx.textAlign = "right"; ctx.fillText(n.name, -gap, 0); }
+      else { ctx.rotate(ang); ctx.textAlign = "left"; ctx.fillText(n.name, gap, 0); }
+    } else {
+      const w = ctx.measureText(n.name).width;
+      const cx = dx * (gap + w / 2), cy = dy * (gap + fs / 2);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(n.name, cx, cy + fs * 0.04);
+    }
+    ctx.restore();
+  }
+
+  // internal nodes (clickable)
+  projNodes = [];
+  for (const n of nodes) {
+    if (!n.children.length) continue;
+    const p = project(cur.n[n.id]);
+    projNodes.push({ n, x: p.x, y: p.y });
+    const isHover = n === hoverNode && !anim;
+    const r = (isHover ? NODE_R * 1.45 : NODE_R) * view.s * p.k;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#e8b400"; ctx.fill();
+    ctx.lineWidth = 2.5 * view.s; ctx.strokeStyle = isHover ? "#1f8aa6" : "#fff"; ctx.stroke();
+  }
+}
+
+function frame(now) {
+  step(now);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------------------
+// Side panel info
+// ---------------------------------------------------------------------------
+function updateInfo() {
+  const tips = tipsOf(root);
+  const el = document.getElementById("order");
+  const fmt = s => treeCfg.italic ? `<em class="sp">${s}</em>` : s;
+  el.innerHTML = tips.map(fmt).join(' <span class="sep">–</span> ');
+  el.style.fontSize = treeCfg.italic ? "15px" : "22px";
+
+  const box = document.getElementById("cladeBox");
+  const clades = nodes.filter(n => n.children.length && n !== root)
+    .map(n => ({ id: n.id, tips: tipsOf(n).slice().sort() }))
+    .sort((a, b) => a.tips.length - b.tips.length || a.tips.join().localeCompare(b.tips.join()));
+  if (treeCfg.italic) {   // long names: too many chips to be useful
+    box.querySelector("#clades").innerHTML =
+      `<span class="note">クレードの数：${clades.length}（どれだけ回転しても同じ）</span>`;
+  } else {
+    box.querySelector("#clades").innerHTML = clades
+      .map(c => `<span class="chip" data-id="${c.id}">{${c.tips.join(", ")}}</span>`).join("");
+  }
+  highlightChip();
+}
+
+function highlightChip() {
+  const id = hoverNode ? hoverNode.id : (anim && anim.node ? anim.node.id : -1);
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("hl", +c.dataset.id === id));
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+function setOn(groupId, v) {
+  document.querySelectorAll(`#${groupId} button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));
+}
+
+document.getElementById("shapeBtns").addEventListener("click", e => {
+  const v = e.target.closest("button")?.dataset.v; if (!v) return;
+  setOn("shapeBtns", v);
+  enqueue(() => { state.shape = v; startTween(buildTarget(), 900); });
+});
+document.getElementById("orientBtns").addEventListener("click", e => {
+  const v = e.target.closest("button")?.dataset.v; if (!v) return;
+  setOn("orientBtns", v);
+  enqueue(() => { state.orient = v; startTween(buildTarget(), 900); });
+});
+document.getElementById("treeBtns").addEventListener("click", e => {
+  const v = e.target.closest("button")?.dataset.v; if (!v) return;
+  setOn("treeBtns", v);
+  queue.length = 0; anim = null; tilt.yaw = tilt.pitch = 0;
+  loadTree(v);
+});
+document.getElementById("shuffleBtn").addEventListener("click", () => {
+  const internal = nodes.filter(n => n.children.length);
+  for (let i = 0; i < 3; i++) flip(internal[Math.floor(Math.random() * internal.length)], true);
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  enqueue(() => {
+    nodes.forEach(n => { n.children = origOrder.get(n.id).slice(); });
+    startTween(buildTarget(), 700);
+    updateInfo();
+  });
+});
+document.getElementById("viewBtn").addEventListener("click", () => {
+  const y0 = view.yaw, p0 = view.pitch, t0 = performance.now();
+  (function go(now) {
+    const t = Math.min(1, (now - t0) / 600), e = ease(t);
+    view.yaw = y0 * (1 - e); view.pitch = p0 * (1 - e);
+    if (t < 1) requestAnimationFrame(go);
+  })(t0);
+});
+document.getElementById("spinBtn").addEventListener("click", () => {
+  if (!spinning) spinning = { t0: performance.now(), dur: 3000, y0: view.yaw };
+});
+document.getElementById("tiltChk").addEventListener("change", e => { state.tilt = e.target.checked; });
+
+// pointer: hover/click nodes, drag to orbit
+let down = null;
+function nodeAt(x, y) {
+  let best = null, bd = 28;
+  for (const p of projNodes) {
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bd) { bd = d; best = p.n; }
+  }
+  return best;
+}
+cv.addEventListener("pointerdown", e => {
+  down = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, moved: false };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  if (down) {
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (Math.hypot(dx, dy) > 5) down.moved = true;
+    if (down.moved) {
+      cv.classList.add("dragging");
+      view.yaw = down.yaw + dx * 0.008;
+      view.pitch = Math.max(-1.4, Math.min(1.4, down.pitch + dy * 0.008));
+      hoverNode = null;
+    }
+  } else {
+    hoverNode = nodeAt(e.clientX - r.left, e.clientY - r.top);
+    cv.classList.toggle("over-node", !!hoverNode);
+  }
+  highlightChip();
+});
+cv.addEventListener("pointerup", e => {
+  const r = cv.getBoundingClientRect();
+  if (down && !down.moved) {
+    const n = nodeAt(e.clientX - r.left, e.clientY - r.top);
+    if (n) flip(n, false);
+  }
+  down = null;
+  cv.classList.remove("dragging");
+});
+cv.addEventListener("pointerleave", () => { if (!down) { hoverNode = null; highlightChip(); } });
+
+// When embedded in the reveal.js deck, pass slide-navigation keys back to it.
+window.addEventListener("keydown", e => {
+  if (window.parent === window) return;
+  const map = { ArrowRight: "next", ArrowLeft: "prev", PageDown: "next", PageUp: "prev", " ": "next" };
+  if (map[e.key]) { window.parent.postMessage(JSON.stringify({ method: map[e.key], args: [] }), "*"); e.preventDefault(); }
+});
+
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  if (cur) fitTo(anim && anim.to ? anim.to : cur, true);
+}
+window.addEventListener("resize", resize);
+
+// ---------------------------------------------------------------------------
+setOn("shapeBtns", state.shape); setOn("orientBtns", state.orient); setOn("treeBtns", state.tree);
+resize();
+const startTree = new URLSearchParams(location.search).get("tree");
+loadTree(TREES[startTree] ? startTree : "lecture");
+setOn("treeBtns", state.tree);
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => fitTo(cur, true));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

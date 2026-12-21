@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>種数とPDの関係：シミュレーション</title>
+<style>
+  :root { --ink:#1f1f1f; --old:#1f6f9a; --new:#e8590c; --off:#d4d4d4; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--ink);
+    font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #bar {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #e3e3e3;
+    font-size: 18px; flex-wrap: wrap;
+  }
+  .sep { width: 1px; align-self: stretch; background: #e3e3e3; margin: 0 4px; }
+  button {
+    font: inherit; font-size: 18px; padding: 5px 12px; border: 1px solid #bdbdbd; background: #f6f6f6;
+    border-radius: 8px; cursor: pointer; color: var(--ink);
+  }
+  button:hover { background: #ececec; }
+  button.on { background: var(--old); border-color: var(--old); color: #fff; }
+  button.primary { background: var(--new); border-color: var(--new); color: #fff; min-width: 108px; }
+  .lbl { color: #777; font-size: 16px; }
+  input[type=range] { width: 110px; }
+  label.check { display: flex; align-items: center; gap: 6px; font-size: 17px; cursor: pointer; }
+  label.check input { width: 17px; height: 17px; }
+  #main { flex: 1; position: relative; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <button id="playBtn" class="primary">▶ 再生</button>
+    <button id="stepBtn">＋1種</button>
+    <button id="runBtn">新しい群集</button>
+    <span class="lbl">速さ</span><input type="range" id="speed" min="1" max="12" value="3">
+    <div class="sep"></div>
+    <button id="manyBtn">×100回</button>
+    <button id="clearBtn">クリア</button>
+    <div class="sep"></div>
+    <span class="lbl">系統樹</span>
+    <button id="yuleBtn" class="on">ふつうの系統樹</button>
+    <button id="starBtn">星型</button>
+    <button id="newTreeBtn">別の系統樹</button>
+    <div class="sep"></div>
+    <label class="check"><input type="checkbox" id="expChk"> 期待値</label>
+  </div>
+  <div id="main"><canvas id="cv"></canvas></div>
+</div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// Model
+// ---------------------------------------------------------------------------
+let N = 64;
+let mode = "yule";          // "yule" | "star"
+let nodes = [], root, tips = [], totalLen = 1, maxTime = 1;
+let expPD = [], expDelta = [];
+
+function mk(parent, time) {
+  const n = { id: nodes.length, parent, children: [], time };
+  nodes.push(n);
+  if (parent) parent.children.push(n);
+  return n;
+}
+
+function makeTree() {
+  nodes = [];
+  root = mk(null, 0);
+  if (mode === "star") {
+    for (let i = 0; i < N; i++) mk(root, 1);
+  } else {
+    // Yule (pure-birth) process, forward in time
+    let active = [root, root];   // each lineage is identified by its parent node
+    let t = 0;
+    while (active.length < N) {
+      t += -Math.log(Math.random()) / active.length;
+      const i = Math.floor(Math.random() * active.length);
+      const nd = mk(active[i], t);
+      active.splice(i, 1, nd, nd);
+    }
+    t += -Math.log(Math.random()) / active.length;
+    active.forEach(par => mk(par, t));
+  }
+  maxTime = Math.max(...nodes.map(n => n.time));
+  totalLen = 0;
+  for (const n of nodes) {
+    n.len = n.parent ? n.time - n.parent.time : 0;
+    totalLen += n.len;
+  }
+  tips = [];
+  (function walk(n) {
+    if (!n.children.length) { n.y = tips.length; tips.push(n); n.nt = 1; return; }
+    n.children.forEach(walk);
+    n.y = (n.children[0].y + n.children[n.children.length - 1].y) / 2;
+    n.nt = n.children.reduce((s, c) => s + c.nt, 0);
+  })(root);
+  computeExpected();
+}
+
+// E[PD_k] = sum_b len_b * (1 - C(N - n_b, k) / C(N, k))
+function computeExpected() {
+  expPD = new Array(N + 1).fill(0);
+  for (const n of nodes) {
+    if (!n.parent) continue;
+    let ratio = 1;               // C(N-n,k)/C(N,k) for k = 0
+    for (let k = 1; k <= N; k++) {
+      ratio *= Math.max(0, (N - n.nt - (k - 1))) / (N - (k - 1));
+      expPD[k] += n.len * (1 - ratio);
+    }
+  }
+  expPD = expPD.map(v => v / totalLen);
+  expDelta = expPD.map((v, k) => (k ? v - expPD[k - 1] : 0));
+}
+
+function shuffled(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Branches a new species adds = its path up to the first branch already in the community
+function newChain(tip, included) {
+  const chain = [];
+  let nd = tip;
+  while (nd !== root && !included.has(nd.id)) { chain.push(nd); nd = nd.parent; }
+  return chain.reverse();      // from the attachment point down to the tip
+}
+
+// ---------------------------------------------------------------------------
+// Simulation state
+// ---------------------------------------------------------------------------
+let order = [], k = 0, included = new Set(), chosen = new Set(), pd = 0;
+let curRun = [], curDelta = [];
+let history = [];            // finished runs: arrays of PD fractions (index 0 = 1 species)
+let growing = null;          // {chain, dPD, t0, dur, tip}
+let playing = false;
+let waitUntil = 0;
+let lastMsg = "";
+let historyDirty = true;
+
+function newRun() {
+  order = shuffled(tips);
+  k = 0; included = new Set(); chosen = new Set(); pd = 0;
+  curRun = []; curDelta = []; growing = null;
+  lastMsg = "";
+}
+
+function speed() { return +document.getElementById("speed").value; }
+
+function startStep(now) {
+  if (k >= N) { newRun(); }
+  const tip = order[k];
+  const chain = newChain(tip, included);
+  const dPD = chain.reduce((s, n) => s + n.len, 0);
+  const sp = speed();
+  growing = { chain, dPD, tip, t0: now, dur: sp >= 12 ? 0 : 1100 / sp };
+}
+
+function finishStep() {
+  const { chain, dPD, tip } = growing;
+  chain.forEach(n => included.add(n.id));
+  chosen.add(tip.id);
+  pd += dPD; k++;
+  curRun.push(pd / totalLen);
+  curDelta.push(dPD / totalLen);
+  lastMsg = `${k}種目を追加：PD ＋${(dPD / totalLen).toFixed(3)}`;
+  growing = null;
+  if (k === N) {
+    history.push(curRun.slice());
+    historyDirty = true;
+  }
+}
+
+function simulateMany(times) {
+  for (let r = 0; r < times; r++) {
+    const ord = shuffled(tips), inc = new Set();
+    let p = 0; const run = [];
+    for (const tip of ord) {
+      for (const n of newChain(tip, inc)) { inc.add(n.id); p += n.len; }
+      run.push(p / totalLen);
+    }
+    history.push(run);
+  }
+  if (history.length > 400) history = history.slice(-400);
+  historyDirty = true;
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const hist = document.createElement("canvas");
+const hctx = hist.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+let L = {};    // layout rectangles
+
+const FONT = '"Noto Sans JP", "Hiragino Sans", sans-serif';
+
+function layout() {
+  const pad = 18;
+  const treeW = Math.round(W * 0.38);
+  L.tree = { x: pad, y: 64, w: treeW - pad * 2, h: H - 64 - 70 };
+  const px = treeW + 90, pw = W - px - 30;
+  const plotH = Math.round((H - 40) * 0.58);
+  L.plot = { x: px, y: 44, w: pw, h: plotH - 64 };
+  L.bars = { x: px, y: plotH + 72, w: pw, h: H - plotH - 72 - 56 };
+  hist.width = Math.round(L.plot.w * DPR); hist.height = Math.round(L.plot.h * DPR);
+  historyDirty = true;
+}
+
+function tx(time) { return L.tree.x + 14 + (time / maxTime) * (L.tree.w - 24); }
+function ty(y) { return L.tree.y + (N > 1 ? (y / (N - 1)) : 0.5) * L.tree.h; }
+
+function drawTree(now) {
+  const lw = Math.max(1.6, Math.min(4, (L.tree.h / N) * 0.42));
+  ctx.lineCap = "butt";
+  const status = new Map();   // id -> "old" | "off"
+  for (const n of nodes) status.set(n.id, included.has(n.id) ? "old" : "off");
+
+  // partial growth of the new chain
+  let grow = new Map();       // id -> fraction of the horizontal part drawn
+  if (growing) {
+    const p = growing.dur ? Math.min(1, (now - growing.t0) / growing.dur) : 1;
+    const easeP = 1 - Math.pow(1 - p, 2);
+    let rem = easeP * growing.dPD;
+    for (const n of growing.chain) {
+      const f = Math.max(0, Math.min(1, rem / n.len));
+      grow.set(n.id, f);
+      rem -= n.len;
+    }
+  }
+
+  const drawEdge = (n, color, frac = 1) => {
+    const par = n.parent;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(tx(par.time), ty(par.y));
+    ctx.lineTo(tx(par.time), ty(n.y));
+    ctx.lineTo(tx(par.time + n.len * frac), ty(n.y));
+    ctx.stroke();
+  };
+
+  // three passes so that coloured branches sit on top of grey ones
+  ctx.lineWidth = lw;
+  for (const n of nodes) if (n.parent && status.get(n.id) === "off") drawEdge(n, "#d4d4d4");
+  ctx.lineWidth = lw * 1.25;
+  for (const n of nodes) if (n.parent && status.get(n.id) === "old") drawEdge(n, "#1f6f9a");
+  ctx.lineWidth = lw * 1.6;
+  for (const [id, f] of grow) if (f > 0) drawEdge(nodes[id], "#e8590c", f);
+
+  // root stem
+  ctx.strokeStyle = included.size ? "#1f6f9a" : "#d4d4d4";
+  ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(L.tree.x, ty(root.y)); ctx.lineTo(tx(0), ty(root.y)); ctx.stroke();
+
+  // chosen species
+  const r = Math.max(3, Math.min(7, (L.tree.h / N) * 0.45));
+  for (const t of tips) {
+    const isNew = growing && growing.tip === t;
+    if (!chosen.has(t.id) && !isNew) continue;
+    ctx.beginPath(); ctx.arc(tx(t.time) + r + 3, ty(t.y), isNew ? r * 1.4 : r, 0, Math.PI * 2);
+    ctx.fillStyle = isNew ? "#e8590c" : "#1f6f9a"; ctx.fill();
+  }
+
+  // header
+  ctx.fillStyle = "#1f1f1f"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(`地域の種プール（${N}種）`, L.tree.x, 34);
+  ctx.font = `400 20px ${FONT}`; ctx.fillStyle = "#555";
+  ctx.fillText(`群集：${k}種　PD = ${(pd / totalLen).toFixed(2)}`, L.tree.x + 300, 34);
+
+  // legend
+  const ly = H - 26;
+  const items = [["#1f6f9a", "すでに含まれる枝"], ["#e8590c", "新しく加わる枝"], ["#d4d4d4", "まだ含まれない枝"]];
+  let lx = L.tree.x;
+  ctx.font = `400 17px ${FONT}`; ctx.textBaseline = "middle";
+  for (const [c, t] of items) {
+    ctx.strokeStyle = c; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 26, ly); ctx.stroke();
+    ctx.fillStyle = "#333"; ctx.fillText(t, lx + 32, ly);
+    lx += 40 + ctx.measureText(t).width + 16;
+  }
+}
+
+function axes(R, xmax, ymax, yticks, xlab, ylab) {
+  ctx.strokeStyle = "#999"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(R.x, R.y); ctx.lineTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); ctx.stroke();
+  ctx.fillStyle = "#555"; ctx.font = `400 17px ${FONT}`;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yticks) {
+    const y = R.y + R.h - (v / ymax) * R.h;
+    ctx.fillText(v.toFixed(v < 0.1 && v > 0 ? 2 : (v % 1 ? 2 : 0)), R.x - 8, y);
+    ctx.strokeStyle = "#eee"; ctx.beginPath(); ctx.moveTo(R.x + 1, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const step = N <= 32 ? 8 : N <= 64 ? 16 : 32;
+  for (let v = 0; v <= xmax; v += step) ctx.fillText(v, R.x + (v / xmax) * R.w, R.y + R.h + 6);
+  if (xlab) { ctx.font = `400 19px ${FONT}`; ctx.fillStyle = "#333"; ctx.fillText(xlab, R.x + R.w / 2, R.y + R.h + 30); }
+  if (ylab) {
+    ctx.save(); ctx.translate(R.x - 62, R.y + R.h / 2); ctx.rotate(-Math.PI / 2);
+    ctx.font = `400 19px ${FONT}`; ctx.fillStyle = "#333"; ctx.textBaseline = "middle"; ctx.fillText(ylab, 0, 0);
+    ctx.restore();
+  }
+}
+
+function redrawHistory() {
+  const R = L.plot;
+  hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  hctx.clearRect(0, 0, R.w, R.h);
+  hctx.fillStyle = "rgba(90,90,90,0.13)";
+  const rr = N > 64 ? 1.6 : 2.4;
+  for (const run of history) {
+    run.forEach((v, i) => {
+      hctx.beginPath(); hctx.arc(((i + 1) / N) * R.w, R.h - v * R.h, rr, 0, Math.PI * 2); hctx.fill();
+    });
+  }
+  historyDirty = false;
+}
+
+function drawPlot() {
+  const R = L.plot;
+  ctx.fillStyle = "#1f1f1f"; ctx.font = `700 24px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("種数とPD", R.x - 80, 30);
+  ctx.font = `400 18px ${FONT}`; ctx.fillStyle = "#777";
+  ctx.fillText(`灰色の点：これまでの群集（${history.length}回）`, R.x + 80, 30);
+  axes(R, N, 1, [0, 0.25, 0.5, 0.75, 1], "種数", "PD（全体に対する割合）");
+
+  if (historyDirty) redrawHistory();
+  ctx.drawImage(hist, R.x, R.y, R.w, R.h);
+
+  const X = i => R.x + (i / N) * R.w, Y = v => R.y + R.h - v * R.h;
+
+  // reference: no shared branches -> straight line
+  ctx.setLineDash([3, 6]); ctx.strokeStyle = "#999"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(N), Y(1)); ctx.stroke();
+  ctx.setLineDash([]);
+  if (mode !== "star") {
+    ctx.save(); ctx.translate(X(N * 0.7), Y(0.7) + 14);
+    ctx.rotate(Math.atan2(-(R.h), R.w));
+    ctx.fillStyle = "#888"; ctx.font = `400 16px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("枝を共有しなければ（直線）", 0, 0);
+    ctx.restore();
+  }
+
+  if (document.getElementById("expChk").checked) {
+    ctx.strokeStyle = "#1f6f9a"; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+    ctx.beginPath(); expPD.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(0), Y(0))); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // current run
+  if (curRun.length) {
+    ctx.strokeStyle = "#e8590c"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+    curRun.forEach((v, i) => ctx.lineTo(X(i + 1), Y(v)));
+    ctx.stroke();
+    ctx.fillStyle = "#e8590c";
+    const r = N > 64 ? 3 : 4.5;
+    curRun.forEach((v, i) => { ctx.beginPath(); ctx.arc(X(i + 1), Y(v), r, 0, Math.PI * 2); ctx.fill(); });
+  }
+}
+
+function drawBars() {
+  const R = L.bars;
+  const ymax = Math.max(0.02, ...(mode === "star" ? [1 / N] : []), maxTime / totalLen) * 1.08;
+  ctx.fillStyle = "#1f1f1f"; ctx.font = `700 22px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("1種加えたときに増えるPD", R.x - 80, R.y - 14);
+  ctx.font = `400 18px ${FONT}`; ctx.fillStyle = "#e8590c";
+  ctx.fillText(lastMsg, R.x + 220, R.y - 14);
+  const ticks = [0, +(ymax / 2).toFixed(2)];
+  axes(R, N, ymax, ticks, "何種目か", "");
+  const bw = R.w / N;
+  ctx.fillStyle = "#e8590c";
+  curDelta.forEach((v, i) => {
+    const h = (v / ymax) * R.h;
+    ctx.fillRect(R.x + (i + 1) * bw - bw * 0.35, R.y + R.h - h, Math.max(1, bw * 0.7), h);
+  });
+  if (document.getElementById("expChk").checked) {
+    ctx.strokeStyle = "#1f6f9a"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]);
+    ctx.beginPath();
+    for (let i = 1; i <= N; i++) {
+      const x = R.x + i * bw, y = R.y + R.h - Math.min(1, expDelta[i] / ymax) * R.h;
+      i === 1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function frame(now) {
+  // advance simulation
+  if (growing && (growing.dur === 0 || now - growing.t0 >= growing.dur)) {
+    finishStep();
+    waitUntil = now + (k === N ? 1800 : 260 / speed());
+    if (k === N && !playing) waitUntil = 0;
+  }
+  if (playing && !growing && now >= waitUntil) {
+    if (k === N) newRun();
+    startStep(now);
+  }
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawTree(now);
+  ctx.strokeStyle = "#e3e3e3"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(L.plot.x - 100, 10); ctx.lineTo(L.plot.x - 100, H - 10); ctx.stroke();
+  drawPlot();
+  drawBars();
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+const playBtn = document.getElementById("playBtn");
+function setPlaying(p) {
+  playing = p;
+  playBtn.textContent = p ? "⏸ 一時停止" : "▶ 再生";
+}
+playBtn.onclick = () => setPlaying(!playing);
+document.getElementById("stepBtn").onclick = () => {
+  setPlaying(false);
+  if (growing) return;
+  if (k === N) newRun();
+  startStep(performance.now());
+};
+document.getElementById("runBtn").onclick = () => {
+  if (k > 0 && k < N && curRun.length) { /* abandon the unfinished run */ }
+  newRun();
+};
+document.getElementById("manyBtn").onclick = () => simulateMany(100);
+document.getElementById("clearBtn").onclick = () => { history = []; historyDirty = true; newRun(); };
+function rebuild() { history = []; historyDirty = true; makeTree(); newRun(); }
+document.getElementById("yuleBtn").onclick = e => {
+  mode = "yule"; e.target.classList.add("on"); document.getElementById("starBtn").classList.remove("on"); rebuild();
+};
+document.getElementById("starBtn").onclick = e => {
+  mode = "star"; e.target.classList.add("on"); document.getElementById("yuleBtn").classList.remove("on"); rebuild();
+};
+document.getElementById("newTreeBtn").onclick = rebuild;
+document.getElementById("expChk").onchange = () => {};
+
+window.addEventListener("keydown", e => {
+  if (window.parent === window) return;
+  const map = { ArrowRight: "next", ArrowLeft: "prev", PageDown: "next", PageUp: "prev" };
+  if (map[e.key]) { window.parent.postMessage(JSON.stringify({ method: map[e.key], args: [] }), "*"); e.preventDefault(); }
+});
+
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  layout();
+}
+window.addEventListener("resize", resize);
+
+const params = new URLSearchParams(location.search);
+if (params.get("n")) N = Math.max(8, Math.min(256, +params.get("n")));
+resize();
+makeTree();
+newRun();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

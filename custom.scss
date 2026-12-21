@@ -150,3 +150,13 @@ $code-block-font-size: 0.6em;
   background: none;
   color: #888;
 }
+
+// Interactive demos embedded with <iframe> (see demos/)
+.reveal iframe.demo-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;   // reveal.js caps iframes at 95%
+  max-height: none;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+}
