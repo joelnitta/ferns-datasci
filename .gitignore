@@ -2,3 +2,4 @@
 .quarto/
 *_files/
 nitta-ferns-data-sci.html
+.DS_Store

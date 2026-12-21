@@ -61,6 +61,8 @@
 let N = 64;
 let mode = "yule";          // "yule" | "star"
 let nodes = [], root, tips = [], totalLen = 1, maxTime = 1;
+// PD unit: one root-to-tip length (all tips are at the present, so every species is 1 from the root)
+let U = 1, PY = 1, PYticks = [0, 1];
 let expPD = [], expDelta = [];
 
 function mk(parent, time) {
@@ -94,6 +96,14 @@ function makeTree() {
     n.len = n.parent ? n.time - n.parent.time : 0;
     totalLen += n.len;
   }
+  U = maxTime;
+  if (mode === "star") {        // PD = species exactly: use the same scale as the x-axis
+    PY = N * 1.04;
+    PYticks = []; for (let v = 0; v <= N; v += (N <= 32 ? 8 : N <= 64 ? 16 : 32)) PYticks.push(v);
+  } else {
+    PY = niceCeil(totalLen / U * 1.04);
+    PYticks = niceTicks(PY);
+  }
   tips = [];
   (function walk(n) {
     if (!n.children.length) { n.y = tips.length; tips.push(n); n.nt = 1; return; }
@@ -115,9 +125,17 @@ function computeExpected() {
       expPD[k] += n.len * (1 - ratio);
     }
   }
-  expPD = expPD.map(v => v / totalLen);
+  expPD = expPD.map(v => v / U);
   expDelta = expPD.map((v, k) => (k ? v - expPD[k - 1] : 0));
 }
+
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw);
+}
+function niceCeil(max) { const s = niceStep(max); return Math.ceil(max / s - 1e-9) * s; }
+function niceTicks(max) { const s = niceStep(max), t = []; for (let v = 0; v <= max + 1e-9; v += s) t.push(+v.toFixed(6)); return t; }
+function fmt(v) { return String(+v.toFixed(2)); }
 
 function shuffled(a) {
   a = a.slice();
@@ -168,9 +186,9 @@ function finishStep() {
   chain.forEach(n => included.add(n.id));
   chosen.add(tip.id);
   pd += dPD; k++;
-  curRun.push(pd / totalLen);
-  curDelta.push(dPD / totalLen);
-  lastMsg = `${k}種目を追加：PD ＋${(dPD / totalLen).toFixed(3)}`;
+  curRun.push(pd / U);
+  curDelta.push(dPD / U);
+  lastMsg = `${k}種目を追加：PD ＋${fmt(dPD / U)}`;
   growing = null;
   if (k === N) {
     history.push(curRun.slice());
@@ -184,7 +202,7 @@ function simulateMany(times) {
     let p = 0; const run = [];
     for (const tip of ord) {
       for (const n of newChain(tip, inc)) { inc.add(n.id); p += n.len; }
-      run.push(p / totalLen);
+      run.push(p / U);
     }
     history.push(run);
   }
@@ -275,7 +293,7 @@ function drawTree(now) {
   ctx.font = `700 24px ${FONT}`;
   ctx.fillText(`地域の種プール（${N}種）`, L.tree.x, 34);
   ctx.font = `400 20px ${FONT}`; ctx.fillStyle = "#555";
-  ctx.fillText(`群集：${k}種　PD = ${(pd / totalLen).toFixed(2)}`, L.tree.x + 300, 34);
+  ctx.fillText(`群集：${k}種　PD = ${(pd / U).toFixed(2)}`, L.tree.x + 300, 34);
 
   // legend
   const ly = H - 26;
@@ -297,7 +315,7 @@ function axes(R, xmax, ymax, yticks, xlab, ylab) {
   ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (const v of yticks) {
     const y = R.y + R.h - (v / ymax) * R.h;
-    ctx.fillText(v.toFixed(v < 0.1 && v > 0 ? 2 : (v % 1 ? 2 : 0)), R.x - 8, y);
+    ctx.fillText(fmt(v), R.x - 8, y);
     ctx.strokeStyle = "#eee"; ctx.beginPath(); ctx.moveTo(R.x + 1, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
   }
   ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -319,7 +337,7 @@ function redrawHistory() {
   const rr = N > 64 ? 1.6 : 2.4;
   for (const run of history) {
     run.forEach((v, i) => {
-      hctx.beginPath(); hctx.arc(((i + 1) / N) * R.w, R.h - v * R.h, rr, 0, Math.PI * 2); hctx.fill();
+      hctx.beginPath(); hctx.arc(((i + 1) / N) * R.w, R.h - (v / PY) * R.h, rr, 0, Math.PI * 2); hctx.fill();
     });
   }
   historyDirty = false;
@@ -331,22 +349,25 @@ function drawPlot() {
   ctx.fillText("種数とPD", R.x - 80, 30);
   ctx.font = `400 18px ${FONT}`; ctx.fillStyle = "#777";
   ctx.fillText(`灰色の点：これまでの群集（${history.length}回）`, R.x + 80, 30);
-  axes(R, N, 1, [0, 0.25, 0.5, 0.75, 1], "種数", "PD（全体に対する割合）");
+  axes(R, N, PY, PYticks, "種数", "PD（根から先端まで＝1）");
 
   if (historyDirty) redrawHistory();
   ctx.drawImage(hist, R.x, R.y, R.w, R.h);
 
-  const X = i => R.x + (i / N) * R.w, Y = v => R.y + R.h - v * R.h;
+  const X = i => R.x + (i / N) * R.w, Y = v => R.y + R.h - (v / PY) * R.h;
 
-  // reference: no shared branches -> straight line
+  // reference: no shared branches -> every species adds a whole root-to-tip length (PD = species)
+  // This is the upper limit: sharing can only make PD smaller.
+  const xEnd = Math.min(N, PY);
   ctx.setLineDash([3, 6]); ctx.strokeStyle = "#999"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(N), Y(1)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(xEnd), Y(xEnd)); ctx.stroke();
   ctx.setLineDash([]);
   if (mode !== "star") {
-    ctx.save(); ctx.translate(X(N * 0.7), Y(0.7) + 14);
-    ctx.rotate(Math.atan2(-(R.h), R.w));
-    ctx.fillStyle = "#888"; ctx.font = `400 16px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
-    ctx.fillText("枝を共有しなければ（直線）", 0, 0);
+    const at = xEnd * 0.62;
+    ctx.save(); ctx.translate(X(at), Y(at));
+    ctx.rotate(Math.atan2(-(R.h / PY), R.w / N));
+    ctx.fillStyle = "#777"; ctx.font = `400 17px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("枝を共有しない場合（上限）", 0, -6);
     ctx.restore();
   }
 
@@ -370,12 +391,12 @@ function drawPlot() {
 
 function drawBars() {
   const R = L.bars;
-  const ymax = Math.max(0.02, ...(mode === "star" ? [1 / N] : []), maxTime / totalLen) * 1.08;
+  const ymax = 1.08;   // the first species always adds a whole root-to-tip length (= 1)
   ctx.fillStyle = "#1f1f1f"; ctx.font = `700 22px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.fillText("1種加えたときに増えるPD", R.x - 80, R.y - 14);
   ctx.font = `400 18px ${FONT}`; ctx.fillStyle = "#e8590c";
   ctx.fillText(lastMsg, R.x + 220, R.y - 14);
-  const ticks = [0, +(ymax / 2).toFixed(2)];
+  const ticks = [0, 0.5, 1];
   axes(R, N, ymax, ticks, "何種目か", "");
   const bw = R.w / N;
   ctx.fillStyle = "#e8590c";
