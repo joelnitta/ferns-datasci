@@ -33,7 +33,9 @@
     border-radius: 8px; cursor: pointer; color: var(--ink);
   }
   button:hover { background: #ececec; }
+  button:disabled { color: #b5b5b5; background: #f6f6f6; border-color: #e0e0e0; cursor: default; }
   button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.on:disabled { opacity: .4; color: #fff; }
   .arrow { font-size: 22px; line-height: 1; }
   label.check { display: flex; align-items: center; gap: 8px; font-size: 17px; cursor: pointer; }
   label.check input { width: 18px; height: 18px; }
@@ -45,6 +47,8 @@
     font-size: 17px; padding: 2px 8px; border-radius: 999px; background: #eef5f7; border: 1px solid #cfe3e8;
   }
   .chip.hl { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.new { background: #fde8dc; border-color: #e8590c; color: #b5430a; font-weight: 700; }
+  .chip.split { background: #f4f4f4; border-color: #ddd; }
   .note { font-size: 15px; color: #777; }
   em.sp { font-style: italic; }
 </style>
@@ -58,11 +62,12 @@
   <div id="panel">
     <div class="group">
       <h3>形</h3>
-      <div class="btns" id="shapeBtns">
+      <div class="btns three" id="shapeBtns">
         <button data-v="rect">直角</button>
         <button data-v="slant">斜め</button>
         <button data-v="circ">円形</button>
         <button data-v="radial">放射</button>
+        <button data-v="unrooted" title="根のない系統樹。枝をクリックすると、そこに根を置く">根なし</button>
       </div>
     </div>
     <div class="group">
@@ -76,10 +81,11 @@
     </div>
     <div class="group">
       <h3>系統樹</h3>
-      <div class="btns three" id="treeBtns">
+      <div class="btns" id="treeBtns">
         <button data-v="lecture">A〜E</button>
         <button data-v="random">ランダム</button>
         <button data-v="ferns">シダ</button>
+        <button data-v="life">ヒトを含む</button>
       </div>
     </div>
     <div class="group">
@@ -87,7 +93,7 @@
       <div class="btns">
         <button id="shuffleBtn">シャッフル</button>
         <button id="resetBtn">元に戻す</button>
-        <button id="viewBtn">視点リセット</button>
+        <button id="viewBtn" title="ドラッグで傾けた視点を正面に戻す">正面に戻す</button>
         <button id="spinBtn">ぐるっと見る</button>
       </div>
     </div>
@@ -98,7 +104,7 @@
         <div id="order"></div>
       </div>
       <div id="cladeBox">
-        <h3 style="margin:0 0 6px;font-size:17px;color:#777">関係＝クレード（変わらない）</h3>
+        <h3 id="cladeTitle" style="margin:0 0 6px;font-size:17px;color:#777">クレード（回転では変わらない）</h3>
         <div id="clades"></div>
       </div>
     </div>
@@ -115,9 +121,11 @@ const TREES = {
   lecture: { newick: "(((A,B),(C,D)),E);", font: 46, italic: false },
   ferns: {
     newick: "((Lycopodium,Selaginella),(Equisetum,((Psilotum,Ophioglossum),(Marattia,(Osmunda,(Hymenophyllum,(Gleichenia,(Lygodium,(Azolla,(Cyathea,Asplenium)))))))))));",
-    font: 26, italic: true
+    font: 26, italic: true, long: true
   },
-  random: { newick: null, font: 38, italic: false }
+  random: { newick: null, font: 38, italic: false },
+  // animals, fungi and plants: drawn as a "ladder" ending in humans, which is not the top of anything
+  life: { newick: "((((((((ヒト,チンパンジー),ネズミ),ニワトリ),カエル),マグロ),ハエ),キノコ),((サクラ,シダ),コケ));", font: 30, italic: false, long: true, mark: "ヒト" }
 };
 
 function parseNewick(str) {
@@ -157,9 +165,14 @@ const STEM = 0.45;               // length of the root stem (in node-depth units
 const FOCAL = 2000;              // perspective focal length (world units)
 const LINE_W = 5, NODE_R = 10;   // world units
 
-const state = { shape: "rect", orient: "right", tree: "lecture", tilt: true };
+const state = { shape: "rect", orient: "right", tree: "lecture", tilt: true, lastRooted: "rect" };
 let root, nodes = [], nTips = 0, Dmax = 1, treeCfg = TREES.lecture;
 let origOrder = new Map();       // node id -> original children array
+let origParent = new Map();      // node id -> original parent (the root can be moved)
+let uLayout = { rot: 0, mirror: 1 };   // how the unrooted drawing is turned to match the rooted one
+let viaUnrooted = false;         // drawing the unrooted style while moving the root back
+let cladeRef = null;             // clades before the root was moved (to mark new ones)
+let hoverEdge = null;            // id of the child node of the hovered branch (unrooted view)
 let cur = null;                  // current geometry {e, n, dir}
 let anim = null;
 const queue = [];
@@ -185,6 +198,9 @@ function loadTree(key) {
     n.children.forEach(c => index(c, n));
   })(root, null);
   origOrder = new Map(nodes.map(n => [n.id, n.children.slice()]));
+  origParent = new Map(nodes.map(n => [n.id, n.parent]));
+  cladeRef = null; hoverEdge = null; viaUnrooted = false;
+  if (state.shape === "unrooted") prepUnrooted();
   cur = buildTarget();
   fitTo(cur, true);
   updateInfo();
@@ -229,6 +245,10 @@ function dirAt(d, t) {
 }
 
 function buildTarget() {
+  return state.shape === "unrooted" ? unrootedLayout() : buildRooted();
+}
+
+function buildRooted() {
   computeDT();
   const T = { e: {}, n: {}, dir: {} };
   for (const n of nodes) { T.n[n.id] = M(n.d, n.t); T.dir[n.id] = dirAt(n.d, n.t); }
@@ -245,6 +265,127 @@ function buildTarget() {
       for (let k = 0; k < K; k++) pts.push(lerp3(a, b, k / (K - 1)));
     }
     T.e[c.id] = pts;
+  }
+  return T;
+}
+
+// ---------------------------------------------------------------------------
+// Rooting
+// The tree is always stored rooted (root = the node object `root`, which keeps its id).
+// Unrooted view: the root's two branches are drawn as one straight branch and the
+// root is only a marker on it. Moving the root = take it off that branch and put it
+// on another, keeping the cyclic order of neighbours at every node, so the unrooted
+// drawing does not change at all.
+// ---------------------------------------------------------------------------
+// neighbours of every node except the root, in cyclic order ([parent, ...children])
+function unrootedAdj() {
+  const [a, b] = root.children, adj = new Map();
+  for (const n of nodes) {
+    if (n === root) continue;
+    const nb = [n.parent.id, ...n.children.map(c => c.id)];
+    if (n.parent === root) nb[0] = (n === a ? b : a).id;
+    adj.set(n.id, nb);
+  }
+  return adj;
+}
+function orientFrom(n, from, adj) {
+  n.parent = from;
+  let nb = adj.get(n.id).slice();
+  if (from) { const i = nb.indexOf(from.id); nb = nb.slice(i + 1).concat(nb.slice(0, i)); }
+  n.children = nb.map(id => nodes[id]);
+  n.children.forEach(c => orientFrom(c, n, adj));
+}
+// put the root on the branch above node `cid`
+function reroot(cid) {
+  const c = nodes[cid];
+  if (!c || c === root || root.children.length !== 2) return;
+  const adj = unrootedAdj();
+  let u = c.id, v = c.parent.id;
+  if (c.parent === root) v = (root.children[0] === c ? root.children[1] : root.children[0]).id;
+  adj.get(u)[adj.get(u).indexOf(v)] = root.id;
+  adj.get(v)[adj.get(v).indexOf(u)] = root.id;
+  adj.set(root.id, [v, u]);
+  orientFrom(root, null, adj);
+}
+function rootMoved() { return nodes.some(n => n.parent !== origParent.get(n.id)); }
+function restoreOriginal() {
+  nodes.forEach(n => { n.parent = origParent.get(n.id); n.children = origOrder.get(n.id).slice(); });
+}
+
+// equal-angle layout of the unrooted tree; does not depend on where the root is
+const UL = 120;
+function rawUnrooted() {
+  const adj = unrootedAdj();
+  const start = nodes.find(n => n !== root && adj.get(n.id).length >= 3) || root.children[0];
+  const memo = new Map();
+  const leaves = (id, from) => {
+    const key = id + "," + from;
+    if (memo.has(key)) return memo.get(key);
+    const nb = adj.get(id).filter(x => x !== from);
+    const v = nb.length ? nb.reduce((t, x) => t + leaves(x, id), 0) : 1;
+    memo.set(key, v); return v;
+  };
+  const pos = { [start.id]: [0, 0] };
+  (function place(id, from, a0, a1) {
+    let nb = adj.get(id);
+    if (from !== null) { const i = nb.indexOf(from); nb = nb.slice(i + 1).concat(nb.slice(0, i)); }
+    else { const i = nb.indexOf(Math.min(...nb)); nb = nb.slice(i).concat(nb.slice(0, i)); }
+    const tot = nb.reduce((t, x) => t + leaves(x, id), 0);
+    let ang = a0;
+    for (const x of nb) {
+      const w = (a1 - a0) * leaves(x, id) / tot, mid = ang + w / 2;
+      pos[x] = [pos[id][0] + UL * Math.cos(mid), pos[id][1] + UL * Math.sin(mid)];
+      place(x, id, ang, ang + w);
+      ang += w;
+    }
+  })(start.id, null, 0, 2 * Math.PI);
+  return pos;
+}
+
+// choose how to turn (and maybe mirror) the unrooted drawing so it matches the rooted one
+function prepUnrooted() {
+  const sv = state.shape; state.shape = state.lastRooted;
+  const R = buildRooted(); state.shape = sv;
+  const raw = rawUnrooted(), [a, b] = root.children;
+  const tipIds = nodes.filter(n => !n.children.length).map(n => n.id);
+  const norm2 = pts => {
+    const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+    const q = pts.map(p => [p[0] - c[0], p[1] - c[1]]);
+    const sc = Math.sqrt(q.reduce((s, p) => s + p[0] * p[0] + p[1] * p[1], 0)) || 1;
+    return q.map(p => [p[0] / sc, p[1] / sc]);
+  };
+  const target = norm2(tipIds.map(id => R.n[id]));
+  let best = null;
+  for (const mirror of [1, -1]) {
+    // turn so that the root's branch (a -> b) points the same way as in the rooted drawing
+    const ra = R.n[a.id], rb = R.n[b.id];
+    const want = Math.atan2(rb[1] - ra[1], rb[0] - ra[0]);
+    const pa = raw[a.id], pb = raw[b.id];
+    const have = Math.atan2(pb[1] - pa[1], mirror * (pb[0] - pa[0]));
+    const rot = want - have;
+    const pts = norm2(tipIds.map(id => turn(raw[id], rot, mirror)));
+    const score = pts.reduce((s, p, i) => s + (p[0] - target[i][0]) ** 2 + (p[1] - target[i][1]) ** 2, 0);
+    if (!best || score < best.score) best = { score, rot, mirror };
+  }
+  uLayout = { rot: best.rot, mirror: best.mirror };
+}
+function turn(p, rot, mirror) {
+  const x = mirror * p[0], y = p[1], c = Math.cos(rot), s = Math.sin(rot);
+  return [x * c - y * s, x * s + y * c, 0];
+}
+
+function unrootedLayout() {
+  const raw = rawUnrooted();
+  const T = { e: {}, n: {}, dir: {} };
+  for (const n of nodes) if (n !== root) T.n[n.id] = turn(raw[n.id], uLayout.rot, uLayout.mirror);
+  const [a, b] = root.children;
+  T.n[root.id] = lerp3(T.n[a.id], T.n[b.id], 0.5);
+  for (const n of nodes) {
+    const from = n.parent ? T.n[n.parent.id] : T.n[n.id];
+    const pts = [];
+    for (let k = 0; k < K; k++) pts.push(lerp3(from, T.n[n.id], k / (K - 1)));
+    T.e[n.id] = pts;
+    T.dir[n.id] = n.parent ? norm(sub(T.n[n.id], from)) : norm(sub(T.n[b.id], T.n[a.id]));
   }
   return T;
 }
@@ -314,7 +455,9 @@ function step(now) {
   if (anim) {
     const t = Math.min(1, (now - anim.t0) / anim.dur);
     const e = ease(t);
-    if (anim.type === "tween") {
+    if (anim.type === "wait") {
+      // nothing to move
+    } else if (anim.type === "tween") {
       const { from, to } = anim;
       for (const k in to.e) cur.e[k] = to.e[k].map((p, i) => lerp3(from.e[k][i], p, e));
       for (const k in to.n) cur.n[k] = lerp3(from.n[k], to.n[k], e);
@@ -358,10 +501,10 @@ function step(now) {
 // ---------------------------------------------------------------------------
 // Fit the drawing (including labels) into the stage
 // ---------------------------------------------------------------------------
-function labelFont(sizePx) {
-  return `${treeCfg.italic ? "italic " : ""}500 ${sizePx}px "Noto Sans JP", "Hiragino Sans", sans-serif`;
+function labelFont(sizePx, bold = false) {
+  return `${treeCfg.italic ? "italic " : ""}${bold ? 700 : 500} ${sizePx}px "Noto Sans JP", "Hiragino Sans", sans-serif`;
 }
-const rotateLabels = () => treeCfg.italic;   // long names follow the branch; letters stay upright
+const rotateLabels = () => !!treeCfg.long;   // long names follow the branch; letters stay upright
 
 function fitTo(G, instant) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -410,6 +553,12 @@ function draw() {
 
   const active = anim && anim.type === "flip" ? anim.node : (!anim ? hoverNode : null);
   const hl = new Set(active ? descIds(active) : []);
+  const uStyle = state.shape === "unrooted" || viaUnrooted;
+  // hovered branch in the unrooted view (the root's two branches count as one)
+  if (hoverEdge !== null && !anim) {
+    const c = nodes[hoverEdge];
+    if (c.parent === root) root.children.forEach(x => hl.add(x.id)); else hl.add(hoverEdge);
+  }
 
   // branches, far to near
   const edges = nodes.map(n => {
@@ -421,6 +570,9 @@ function draw() {
 
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (const { n, pts, k } of edges) {
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (len < 1) continue;            // the root stem shrinks to nothing in the unrooted view
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -438,8 +590,9 @@ function draw() {
     const len = Math.hypot(dx, dy);
     if (len < 1e-6) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
     const fs = treeCfg.font * view.s * p.k, gap = 14 * view.s * p.k;
-    ctx.font = labelFont(fs);
-    ctx.fillStyle = hl.has(n.id) ? "#1f8aa6" : "#1f1f1f";
+    const marked = n.name === treeCfg.mark;
+    ctx.font = labelFont(fs, marked);
+    ctx.fillStyle = hl.has(n.id) ? "#1f8aa6" : marked ? "#d1453b" : "#1f1f1f";
     ctx.save();
     ctx.translate(p.x, p.y);
     if (rotateLabels()) {
@@ -458,6 +611,22 @@ function draw() {
 
   // internal nodes (clickable)
   projNodes = [];
+  if (uStyle) {
+    for (const n of nodes) {
+      if (!n.children.length || n === root) continue;
+      const p = project(cur.n[n.id]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, NODE_R * 0.55 * view.s * p.k, 0, Math.PI * 2);
+      ctx.fillStyle = "#777"; ctx.fill();
+    }
+    // where the root would go if the hovered branch were clicked
+    if (hoverEdge !== null && !anim) {
+      const c = nodes[hoverEdge];
+      const m = c.parent === root ? cur.n[root.id] : lerp3(cur.n[c.id], cur.n[c.parent.id], 0.5);
+      drawRootMarker(project(m), 0.45);
+    }
+    drawRootMarker(project(cur.n[root.id]), 1);
+    return;
+  }
   for (const n of nodes) {
     if (!n.children.length) continue;
     const p = project(cur.n[n.id]);
@@ -470,7 +639,23 @@ function draw() {
   }
 }
 
+function drawRootMarker(p, alpha) {
+  const sc = Math.max(0.8, view.s * p.k);    // stays readable on big trees
+  const r = NODE_R * 1.25 * sc;
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#d1453b"; ctx.fill();
+  ctx.lineWidth = 2.5 * sc; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.font = `700 ${Math.round(26 * sc)}px "Noto Sans JP", "Hiragino Sans", sans-serif`;
+  ctx.fillStyle = "#d1453b"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText("根", p.x, p.y - r - 4);
+  ctx.restore();
+}
+
+const viewBtn = document.getElementById("viewBtn");
 function frame(now) {
+  // "正面に戻す" only does something after the view has been dragged
+  viewBtn.disabled = !spinning && Math.abs(view.yaw) + Math.abs(view.pitch) < 1e-3;
   step(now);
   draw();
   requestAnimationFrame(frame);
@@ -482,22 +667,59 @@ function frame(now) {
 function updateInfo() {
   const tips = tipsOf(root);
   const el = document.getElementById("order");
-  const fmt = s => treeCfg.italic ? `<em class="sp">${s}</em>` : s;
+  const fmt = s => treeCfg.italic ? `<em class="sp">${s}</em>`
+    : s === treeCfg.mark ? `<b style="color:#d1453b">${s}</b>` : s;
   el.innerHTML = tips.map(fmt).join(' <span class="sep">–</span> ');
-  el.style.fontSize = treeCfg.italic ? "15px" : "22px";
+  el.style.fontSize = treeCfg.long ? (treeCfg.italic ? "15px" : "18px") : "22px";
 
   const box = document.getElementById("cladeBox");
-  const clades = nodes.filter(n => n.children.length && n !== root)
-    .map(n => ({ id: n.id, tips: tipsOf(n).slice().sort() }))
-    .sort((a, b) => a.tips.length - b.tips.length || a.tips.join().localeCompare(b.tips.join()));
-  if (treeCfg.italic) {   // long names: too many chips to be useful
+  const title = document.getElementById("cladeTitle");
+  if (state.shape === "unrooted") {
+    // without a root there are no clades, only splits (bipartitions) of the species
+    title.textContent = "分割（根の位置によらない）";
+    const sp = currentSplits();
+    box.querySelector("#clades").innerHTML = treeCfg.long
+      ? `<span class="note">分割の数：${sp.length}。クレードは根を置くと決まる</span>`
+      : sp.map(x => `<span class="chip split">${x}</span>`).join("")
+        + `<div class="note" style="width:100%">クレードは根を置くと決まる</div>`;
+    return;
+  }
+  title.textContent = "クレード（回転では変わらない）";
+  const clades = currentClades();
+  const isNew = c => cladeRef && !cladeRef.has(c.tips.join(","));
+  const nNew = clades.filter(isNew).length;
+  if (treeCfg.long) {   // long names: too many chips to be useful
     box.querySelector("#clades").innerHTML =
-      `<span class="note">クレードの数：${clades.length}（どれだけ回転しても同じ）</span>`;
+      `<span class="note">クレードの数：${clades.length}` +
+      (nNew ? `　<b style="color:#b5430a">根を動かして ${nNew} 個が変わった</b>` : "") + `</span>`;
   } else {
     box.querySelector("#clades").innerHTML = clades
-      .map(c => `<span class="chip" data-id="${c.id}">{${c.tips.join(", ")}}</span>`).join("");
+      .map(c => `<span class="chip${isNew(c) ? " new" : ""}" data-id="${c.id}">{${c.tips.join(", ")}}</span>`).join("")
+      + (nNew ? `<div class="note" style="width:100%;color:#b5430a">オレンジ：根を動かしてできたクレード</div>` : "");
   }
   highlightChip();
+}
+
+function currentClades() {
+  return nodes.filter(n => n.children.length && n !== root)
+    .map(n => ({ id: n.id, tips: tipsOf(n).slice().sort() }))
+    .sort((a, b) => a.tips.length - b.tips.length || a.tips.join().localeCompare(b.tips.join()));
+}
+function currentSplits() {
+  const adj = unrootedAdj(), all = tipsOf(root).slice().sort(), out = [];
+  const tipsBeyond = (id, from) => {
+    const nb = adj.get(id).filter(x => x !== from);
+    return nb.length ? nb.flatMap(x => tipsBeyond(x, id)) : [nodes[id].name];
+  };
+  for (const [u, nb] of adj) for (const v of nb) {
+    if (u > v || adj.get(u).length < 2 || adj.get(v).length < 2) continue;   // internal branches only
+    let side = tipsBeyond(v, u).sort();
+    let other = all.filter(t => !side.includes(t));
+    if (side.length > other.length || (side.length === other.length && side[0] > other[0])) [side, other] = [other, side];
+    out.push({ s: side, o: other });
+  }
+  return out.sort((x, y) => x.s.length - y.s.length || x.s.join().localeCompare(y.s.join()))
+    .map(x => `${x.s.join(" ")} ｜ ${x.o.join(" ")}`);
 }
 
 function highlightChip() {
@@ -512,11 +734,70 @@ function setOn(groupId, v) {
   document.querySelectorAll(`#${groupId} button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));
 }
 
+const HINT_ROOTED = document.getElementById("hint").innerHTML;
+let shownShape = state.shape;    // the shape being moved to (transitions can pass through another)
+function updateUI() {
+  const un = shownShape === "unrooted";
+  document.querySelectorAll("#orientBtns button").forEach(b => { b.disabled = un; });
+  document.getElementById("shuffleBtn").disabled = un;
+  document.getElementById("hint").innerHTML = un
+    ? '枝をクリック：そこに<b style="color:#d1453b">根</b>を置く　／　ドラッグ：視点を変える'
+    : HINT_ROOTED;
+  setOn("shapeBtns", shownShape);
+}
+// right-angle shapes untangle badly into the unrooted drawing: go through the straight version
+const STRAIGHT = { rect: "slant", circ: "radial" };
+function tweenToShape(v, dur) {
+  state.shape = v;
+  startTween(buildTarget(), dur);
+}
+function leaveUnrooted(v) {
+  const mid = STRAIGHT[v];
+  if (mid) {
+    tweenToShape(mid, 800);
+    enqueue(() => { tweenToShape(v, 600); updateUI(); });
+  } else tweenToShape(v, 1100);
+  updateUI(); updateInfo();
+}
 document.getElementById("shapeBtns").addEventListener("click", e => {
   const v = e.target.closest("button")?.dataset.v; if (!v) return;
   setOn("shapeBtns", v);
-  enqueue(() => { state.shape = v; startTween(buildTarget(), 900); });
+  shownShape = v; updateUI();
+  enqueue(() => {
+    hoverNode = null;
+    if (v === "unrooted") {
+      if (state.shape === "unrooted") return;
+      cladeRef = new Set(currentClades().map(c => c.tips.join(",")));
+      const mid = STRAIGHT[state.shape];
+      prepUnrooted();
+      if (mid) {
+        tweenToShape(mid, 600);
+        enqueue(() => { tweenToShape("unrooted", 900); updateUI(); updateInfo(); });
+        updateUI();
+        return;
+      }
+      tweenToShape("unrooted", 1000);
+      updateUI(); updateInfo();
+      return;
+    }
+    state.lastRooted = v;
+    if (state.shape === "unrooted") return leaveUnrooted(v);
+    tweenToShape(v, 900);
+    updateUI(); updateInfo();
+  });
 });
+
+// click on a branch in the unrooted view: put the root there, then grow the rooted tree
+function placeRoot(cid) {
+  if (anim || queue.length) return;
+  hoverEdge = null;
+  reroot(cid);
+  cur = unrootedLayout();               // same drawing; only the root marker moves
+  updateInfo();
+  anim = { type: "wait", t0: performance.now(), dur: 650 };
+  shownShape = state.lastRooted;
+  enqueue(() => leaveUnrooted(state.lastRooted));
+}
 document.getElementById("orientBtns").addEventListener("click", e => {
   const v = e.target.closest("button")?.dataset.v; if (!v) return;
   setOn("orientBtns", v);
@@ -534,9 +815,22 @@ document.getElementById("shuffleBtn").addEventListener("click", () => {
 });
 document.getElementById("resetBtn").addEventListener("click", () => {
   enqueue(() => {
-    nodes.forEach(n => { n.children = origOrder.get(n.id).slice(); });
-    startTween(buildTarget(), 700);
-    updateInfo();
+    cladeRef = null;
+    if (!rootMoved()) {
+      restoreOriginal();
+      startTween(buildTarget(), 700);
+      updateInfo();
+    } else if (state.shape === "unrooted") {
+      restoreOriginal(); cur = buildTarget(); fitTo(cur); updateInfo();
+    } else {
+      // move the root back through the unrooted drawing
+      const target = state.shape, mid = STRAIGHT[target];
+      prepUnrooted();
+      if (mid) tweenToShape(mid, 500);
+      enqueue(() => { viaUnrooted = true; startTween(unrootedLayout(), 800); });
+      enqueue(() => { restoreOriginal(); cur = unrootedLayout(); anim = { type: "wait", t0: performance.now(), dur: 500 }; });
+      enqueue(() => { viaUnrooted = false; leaveUnrooted(target); });
+    }
   });
 });
 document.getElementById("viewBtn").addEventListener("click", () => {
@@ -554,7 +848,23 @@ document.getElementById("tiltChk").addEventListener("change", e => { state.tilt 
 
 // pointer: hover/click nodes, drag to orbit
 let down = null;
+function edgeAt(x, y) {
+  let best = null, bd = 14;
+  for (const n of nodes) {
+    if (n === root) continue;
+    const pts = cur.e[n.id].map(project);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L2)) : 0;
+      const d = Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy));
+      if (d < bd) { bd = d; best = n.id; }
+    }
+  }
+  return best;
+}
 function nodeAt(x, y) {
+  if (state.shape === "unrooted") return null;
   let best = null, bd = 28;
   for (const p of projNodes) {
     const d = Math.hypot(p.x - x, p.y - y);
@@ -577,6 +887,9 @@ cv.addEventListener("pointermove", e => {
       view.pitch = Math.max(-1.4, Math.min(1.4, down.pitch + dy * 0.008));
       hoverNode = null;
     }
+  } else if (state.shape === "unrooted") {
+    hoverEdge = anim ? null : edgeAt(e.clientX - r.left, e.clientY - r.top);
+    cv.classList.toggle("over-node", hoverEdge !== null);
   } else {
     hoverNode = nodeAt(e.clientX - r.left, e.clientY - r.top);
     cv.classList.toggle("over-node", !!hoverNode);
@@ -586,13 +899,18 @@ cv.addEventListener("pointermove", e => {
 cv.addEventListener("pointerup", e => {
   const r = cv.getBoundingClientRect();
   if (down && !down.moved) {
-    const n = nodeAt(e.clientX - r.left, e.clientY - r.top);
-    if (n) flip(n, false);
+    if (state.shape === "unrooted") {
+      const id = edgeAt(e.clientX - r.left, e.clientY - r.top);
+      if (id !== null) placeRoot(id);
+    } else {
+      const n = nodeAt(e.clientX - r.left, e.clientY - r.top);
+      if (n) flip(n, false);
+    }
   }
   down = null;
   cv.classList.remove("dragging");
 });
-cv.addEventListener("pointerleave", () => { if (!down) { hoverNode = null; highlightChip(); } });
+cv.addEventListener("pointerleave", () => { if (!down) { hoverNode = null; hoverEdge = null; highlightChip(); } });
 
 // When embedded in the reveal.js deck, pass slide-navigation keys back to it.
 window.addEventListener("keydown", e => {
