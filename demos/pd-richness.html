@@ -25,6 +25,7 @@
   button.primary { background: var(--new); border-color: var(--new); color: #fff; min-width: 108px; }
   .lbl { color: #777; font-size: 16px; }
   input[type=range] { width: 110px; }
+  input[type=number] { font: inherit; font-size: 18px; width: 70px; padding: 4px 6px; border: 1px solid #bdbdbd; border-radius: 8px; text-align: right; }
   label.check { display: flex; align-items: center; gap: 6px; font-size: 17px; cursor: pointer; }
   label.check input { width: 17px; height: 17px; }
   #main { flex: 1; position: relative; min-height: 0; }
@@ -42,6 +43,7 @@
     <button id="manyBtn">×100回</button>
     <button id="clearBtn">クリア</button>
     <div class="sep"></div>
+    <span class="lbl">種プール</span><input type="number" id="nInput" min="4" max="256" step="1" value="64"><span class="lbl">種</span>
     <span class="lbl">系統樹</span>
     <button id="yuleBtn" class="on">ふつうの系統樹</button>
     <button id="starBtn">星型</button>
@@ -99,7 +101,7 @@ function makeTree() {
   U = maxTime;
   if (mode === "star") {        // PD = species exactly: use the same scale as the x-axis
     PY = N * 1.04;
-    PYticks = []; for (let v = 0; v <= N; v += (N <= 32 ? 8 : N <= 64 ? 16 : 32)) PYticks.push(v);
+    PYticks = []; for (let v = 0; v <= N; v += xStep()) PYticks.push(v);
   } else {
     PY = niceCeil(totalLen / U * 1.04);
     PYticks = niceTicks(PY);
@@ -135,6 +137,8 @@ function niceStep(max) {
 }
 function niceCeil(max) { const s = niceStep(max); return Math.ceil(max / s - 1e-9) * s; }
 function niceTicks(max) { const s = niceStep(max), t = []; for (let v = 0; v <= max + 1e-9; v += s) t.push(+v.toFixed(6)); return t; }
+// x-axis tick spacing: about 4 ticks whatever the pool size
+function xStep() { return [1, 2, 4, 8, 16, 32, 64].find(s => s * 4 >= N) || 64; }
 function fmt(v) { return String(+v.toFixed(2)); }
 
 function shuffled(a) {
@@ -291,9 +295,11 @@ function drawTree(now) {
   // header
   ctx.fillStyle = "#1f1f1f"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(`地域の種プール（${N}種）`, L.tree.x, 34);
+  const title = `地域の種プール（${N}種）`;
+  ctx.fillText(title, L.tree.x, 34);
+  const tw = ctx.measureText(title).width;
   ctx.font = `400 20px ${FONT}`; ctx.fillStyle = "#555";
-  ctx.fillText(`群集：${k}種　PD = ${(pd / U).toFixed(2)}`, L.tree.x + 300, 34);
+  ctx.fillText(`群集：${k}種　PD = ${(pd / U).toFixed(2)}`, L.tree.x + tw + 24, 34);
 
   // legend
   const ly = H - 26;
@@ -319,7 +325,7 @@ function axes(R, xmax, ymax, yticks, xlab, ylab) {
     ctx.strokeStyle = "#eee"; ctx.beginPath(); ctx.moveTo(R.x + 1, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
   }
   ctx.textAlign = "center"; ctx.textBaseline = "top";
-  const step = N <= 32 ? 8 : N <= 64 ? 16 : 32;
+  const step = xStep();
   for (let v = 0; v <= xmax; v += step) ctx.fillText(v, R.x + (v / xmax) * R.w, R.y + R.h + 6);
   if (xlab) { ctx.font = `400 19px ${FONT}`; ctx.fillStyle = "#333"; ctx.fillText(xlab, R.x + R.w / 2, R.y + R.h + 30); }
   if (ylab) {
@@ -402,7 +408,8 @@ function drawBars() {
   ctx.fillStyle = "#e8590c";
   curDelta.forEach((v, i) => {
     const h = (v / ymax) * R.h;
-    ctx.fillRect(R.x + (i + 1) * bw - bw * 0.35, R.y + R.h - h, Math.max(1, bw * 0.7), h);
+    const w = Math.max(1, Math.min(bw * 0.7, 36));
+    ctx.fillRect(R.x + (i + 1) * bw - w / 2, R.y + R.h - h, w, h);
   });
   if (document.getElementById("expChk").checked) {
     ctx.strokeStyle = "#1f6f9a"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]);
@@ -469,6 +476,7 @@ document.getElementById("newTreeBtn").onclick = rebuild;
 document.getElementById("expChk").onchange = () => {};
 
 window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "number") return;
   if (window.parent === window) return;
   const map = { ArrowRight: "next", ArrowLeft: "prev", PageDown: "next", PageUp: "prev" };
   if (map[e.key]) { window.parent.postMessage(JSON.stringify({ method: map[e.key], args: [] }), "*"); e.preventDefault(); }
@@ -483,7 +491,15 @@ function resize() {
 window.addEventListener("resize", resize);
 
 const params = new URLSearchParams(location.search);
-if (params.get("n")) N = Math.max(8, Math.min(256, +params.get("n")));
+const nInput = document.getElementById("nInput");
+const clampN = v => Math.max(4, Math.min(256, Math.round(+v) || 64));
+if (params.get("n")) N = clampN(params.get("n"));
+nInput.value = N;
+nInput.onchange = () => {
+  const v = clampN(nInput.value);
+  nInput.value = v;
+  if (v !== N) { N = v; rebuild(); }
+};
 resize();
 makeTree();
 newRun();
