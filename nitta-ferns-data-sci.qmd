@@ -1393,6 +1393,42 @@ V.S. Volkotrub <https://www.gbif.org/occurrence/2005351333>
 
 ![](images/s85-fig.png){.absolute left=90 top=240 width=1510}
 
+## 再提案で*Lecanopteris*問題が解決（2026年）
+
+![](images/s85-tree.png){.absolute left=60 top=165 height=620}
+
+::: {.absolute .ppg-labels left=495 top=0 width=560}
+[[✔]{.ok} *Bosmania*　[2023年（87%）]{.yr}]{style="top:190px"}
+[[✔]{.ok} *Zealandia*　[**2026年**（77%）]{.yr .new}]{style="top:271px"}
+[[✔]{.ok} *Dendroconche*　[**2026年**（77%）]{.yr .new}]{style="top:350px"}
+[*Lecanopteris*（狭義）]{style="top:427px"}
+[*Microsorum*（の一部）]{style="top:535px"}
+[[他の系統にも*Microsorum*の種が残っている]{.yr}]{style="top:585px"}
+[*Lepisorus*、*Lemmaphyllum* など]{style="top:669px"}
+:::
+
+::: {.absolute left=1110 top=190 width=470}
+::: {style="font-size:30px; line-height:1.4"}
+- 2023年：対立する案を**同時に**投票したため、2属は決まらなかった（64〜65%）
+- 2026年：2属をまとめて**再提案** → **可決**（新しい系統解析も支持）
+- ただし、*Microsorum*はまだ**側系統群**のまま
+:::
+:::
+
+::: {.absolute .cite left=60 top=830 width=1500}
+::: {style="font-size:20px"}
+（　）内は賛成票の割合。<https://github.com/pteridogroup/ppg/issues/27>，<https://github.com/pteridogroup/ppg/issues/114>
+:::
+:::
+
+::: notes
+2023年9月の投票（第3回）では、*Bosmania*は賛成87%で可決されたが、*Zealandia*（64%）と*Dendroconche*（65%）、そして逆の案である広義の*Lecanopteris*（50%）はどれも可決されなかった。互いに矛盾する案を同じ回で投票したのが原因と考えられる。
+
+2026年1月（第21回投票）に、Testo と私が*Zealandia*と*Dendroconche*をまとめて再提案した。その間に、プラストームと核遺伝子を使った新しい系統解析（Zhao et al. 2026, Cladistics）も出て、２属の単系統性を強く支持した。結果は65票中50票（77%）の賛成で可決。
+
+これで*Lecanopteris*（アリ植物）の範囲はそのまま保たれ、近縁な３つの系統がそれぞれ独立の属として認められた。ただし、*Microsorum*にはまだ別の系統に属する種が残っていて、側系統群のまま。過去の提案をあらためて検討できることも、このやり方の強み。
+:::
+
 ## 議論の目標を達成した
 
 ![](images/s86-1.png){.absolute left=161 top=130 width=1250}

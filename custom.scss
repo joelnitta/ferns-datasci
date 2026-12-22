@@ -240,3 +240,16 @@ $code-block-font-size: 0.6em;
   color: #2c5f8a;
 }
 .reveal .cron-flow .cron-claude::after { color: #c15f3c; }
+
+// Labels next to the tree on the Lecanopteris resolution slide
+.reveal .ppg-labels > p { margin: 0; }
+.reveal .ppg-labels span[style*="top"] {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  font-size: 40px;
+  line-height: 50px;
+}
+.reveal .ppg-labels .ok { color: #2e8b57; font-weight: 700; }
+.reveal .ppg-labels .yr { font-size: 28px; color: #555; }
+.reveal .ppg-labels .yr.new { color: #c15f3c; }
