@@ -891,7 +891,12 @@ resize();
 makeTree();
 newRun();
 applyPreset("clump", 10);
-if (params.get("view") === "test") setView("test");
+// ?view=add or ?view=test shows only that part, without the tabs (one slide each in the lecture)
+const fixedView = params.get("view");
+if (fixedView === "add" || fixedView === "test") {
+  document.getElementById("tabs").style.display = "none";
+  setView(fixedView);
+}
 requestAnimationFrame(frame);
 </script>
 </body>
