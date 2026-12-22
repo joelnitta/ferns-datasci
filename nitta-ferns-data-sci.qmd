@@ -587,9 +587,9 @@ E.  どの種も最も進化していない
 <https://evolution.berkeley.edu/the-tree-room/evolutionary-trees-a-primer/tips-for-tree-reading/>
 :::
 
-## 回転しても、**関係**は変わらない
+## 回転しても、**関係**は変わらない {.demo-slide}
 
-::: {.absolute left=20 top=118 width=1560 height=742}
+::: {.absolute left=20 top=14 width=1560 height=834}
 <iframe class="demo-frame" data-src="demos/tree-rotate.html" title="系統樹の回転デモ"></iframe>
 :::
 
@@ -641,9 +641,9 @@ E.  どの種も最も進化していない
 :::
 :::
 
-## なぜPDは種数が増えると頭打ちになる？
+## なぜPDは種数が増えると頭打ちになる？ {.demo-slide}
 
-::: {.absolute left=20 top=118 width=1560 height=742}
+::: {.absolute left=20 top=14 width=1560 height=834}
 <iframe class="demo-frame" data-src="demos/pd-richness.html" title="種数とPDのシミュレーション"></iframe>
 :::
 
