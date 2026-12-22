@@ -892,7 +892,9 @@ Nitta, J. H., E. Schuettpelz, S. Ramírez-Barahona, and W. Iwasaki (2022). "An o
 
 ## 細かい系統樹から全体的な系統樹へ
 
-![](images/s59-fig.png){.absolute left=720 top=185 width=830}
+::: {.absolute left=760 top=230 width=820}
+<video src="videos/tree-sampling-studies.mp4" poster="images/tree-sampling-studies.png" width="820" data-autoplay muted playsinline></video>
+:::
 
 ::: {.absolute left=65 top=200 width=680}
 - [様々な先行研究はすべてオンラインデータベース「GenBank」にデータを置く]{.muted}
@@ -1002,15 +1004,74 @@ Testo and Sundue. *Mol. Phy. Evol.* 105 (2016): 200-211.
 
 ## FTOL 2.0では、手動的な部分をAIに任せる
 
-![](images/s65-fig.png){.absolute left=230 top=135 width=1250}
+![](images/s60-fig.png){.absolute left=250 top=110 width=1100}
 
-::: {.absolute .cite left=60 top=825}
+![](images/s65-workflow-manual.png){.absolute .fragment fragment-index=1 left=250 top=110 width=1100}
+
+![](images/s65-workflow-claude.png){.absolute .fragment fragment-index=2 left=250 top=110 width=1100}
+
+::: {.absolute .takeaway .fragment fragment-index=2 left=250 top=745 width=1100}
+[&#x2192;]{.arrow} 手作業は**Claude**（AI）が担当し、人間が確認する
+:::
+
+::: {.absolute .cite left=60 top=845}
 Nitta et al. in prep
+:::
+
+::: notes
+クリック２回：まず元のワークフロー（前と同じ図）、次に手作業の部分を強調、最後に手のアイコンをClaudeに置き換える。
+
+手作業だったのは、分類の整理（プラストームとサンガー配列）、総当たりBLASTによる不適切な配列の除去、系統樹を見て誤同定された配列を除くこと。どれも私が手を動かす必要があったので、時間ができるまでリリースが遅れていた。今はClaudeがこの作業を行い、私が確認する。
+:::
+
+## 自動化：コード・AI・人間による確認
+
+::: {.absolute left=60 top=190 width=640}
+- 3つの**定期ジョブ**（`cron`）が自動的に始まる
+- それぞれが**Claude**を呼び出し、専用の**スキル**でパイプラインを監視：進捗の確認、問題の修正、報告
+- 公開する前に、**人間**が結果を確認する
+:::
+
+::: {.absolute left=760 top=150 width=800}
+::: {.cron-flow}
+::: {.cron-row}
+::: {.cron}
+[cron · 毎日]{.cron-tag}<br>**GenBank**<br>ダウンロード
+:::
+::: {.cron}
+[cron · 毎日]{.cron-tag}<br>**メイン**<br>パイプライン
+:::
+::: {.cron}
+[cron · 毎週]{.cron-tag}<br>**SRA**<br>スキャン
+:::
+:::
+::: {.cron-claude}
+[skill · run-tar-make]{.cron-tag .skill-tag}<br>**Claude**が各スクリプトを監視<br>進捗の確認・問題の修正
+:::
+::: {.cron-step}
+**メールで連絡**<br>確認待ちの結果
+:::
+::: {.cron-step .final}
+**確認して公開**<br>新しいFTOLリリース
+:::
+:::
+:::
+
+::: notes
+定期ジョブ（cron）は３つ：GenBankから新しいシダ類の配列をダウンロードして絞り込む（毎日）、新しいデータがあればメインのパイプラインを実行する（毎日）、SRA（次世代シーケンサーの生データのデータベース）の新しいデータを探す（毎週）。
+
+それぞれがClaudeを起動して、実行を監視し、問題があれば対処する。私が確認するまでは、何も公開されない（GitHubのリリース、FigShare、ウェブサイト）。
 :::
 
 ## 最新状態のシダ類系統樹をいつでも手に入れることが可能に
 
-![](images/s66-fig.png){.absolute left=390 top=215 width=820}
+::: {.absolute left=225 top=200 width=1150}
+<video src="videos/tree-sampling-ftol.mp4" poster="images/tree-sampling-ftol.png" width="1150" data-autoplay muted playsinline></video>
+:::
+
+::: {.absolute .fragment left=225 top=790 width=1300}
+- FTOLは平均**5か月**ごとに更新（以前は平均**7年**ごと）
+:::
 
 ## 4年間で100回以上引用される
 
