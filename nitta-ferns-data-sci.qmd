@@ -112,10 +112,10 @@ E.  AとBとC
 
 ## シダ植物とは？
 
-![](images/s08-fig.jpg){.absolute left=180 top=190 width=1150}
+![](images/s08-fig.jpg){.absolute left=180 top=60 width=1150}
 
-::: {.absolute left=110 top=195 width=800}
-- **胞子**で増える**維管束**植物
+::: {.absolute left=130 top=159 width=800}
+- [**胞子**]{style="color:#46B1E1"}で増える[**維管束**]{style="color:#46B1E1"}植物
 :::
 
 ::: {.absolute .cite left=82 top=785 width=900}
