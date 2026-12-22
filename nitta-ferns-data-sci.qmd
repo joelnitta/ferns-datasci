@@ -24,13 +24,17 @@ format:
 シダ植物の進化的<br>生態学研究：データ<br>サイエンスの観点から
 :::
 
-::: {.absolute .lecture-author left=45 top=360 width=800}
+::: {.absolute .lecture-author left=45 top=360 width=900}
 **ニッタ ジョエル**
 
 [千葉大学 大学院 国際学術研究院]{.md}
 
 [https://www.joelnitta.com](https://www.joelnitta.com){.md}
+
+[スライド：<https://joelnitta.github.io/ferns-datasci/>]{.md style="white-space:nowrap"}
 :::
+
+![](images/qr-slides.png){.absolute left=700 top=370 width=190 fig-alt="スライドへのQRコード"}
 
 ## 自己紹介
 
